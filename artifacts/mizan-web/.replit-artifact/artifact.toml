@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "ميزان — معاينة Desktop"
+description = "معاينة ويب عربية RTL لشاشة ميزان المالية، تعرض المتبقي والالتزامات والمصاريف والدفعات القادمة على Desktop وMobile، دون ربط خلفية في هذه المرحلة."
+version = "1.0.0"
+id = "artifacts/mizan-web"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23380
+
+[services.development]
+run = "pnpm --filter @workspace/mizan-web run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/mizan-web", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/mizan-web/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23380"
+BASE_PATH = "/"
