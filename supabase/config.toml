@@ -1,0 +1,5 @@
+[project]
+project_id = "msdzgrlkckyvaonqegjz"
+
+[functions.mizan-auth]
+verify_jwt = false

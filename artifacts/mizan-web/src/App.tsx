@@ -5,6 +5,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
 import { MizanHome } from './MizanHome';
+import { useMizanController } from './hooks/use-mizan-controller';
 import {
   Route,
   Switch,
@@ -20,11 +21,16 @@ function Router() {
     // survives a page crash.
     <RoutedErrorBoundary>
       <Switch>
-        <Route path="/" component={MizanHome} />
+        <Route path="/" component={MizanRoute} />
         <Route component={NotFound} />
       </Switch>
     </RoutedErrorBoundary>
   );
+}
+
+function MizanRoute() {
+  const props = useMizanController();
+  return <MizanHome {...props} />;
 }
 
 function RoutedErrorBoundary({ children }: { children: ReactNode }) {
