@@ -390,6 +390,21 @@
 .mizan-dialog-actions { display:flex;gap:9px;margin-top:14px; }.mizan-dialog-actions button,.mizan-details-close { flex:1;height:44px;border:0;border-radius:12px;font:700 13px 'Tajawal',sans-serif;cursor:pointer; }
 .mizan-cancel { background:#7a9e7e2b;color:var(--olive); }.mizan-check { background:var(--gold);color:var(--olive); }
 .mizan-result { margin:13px 0 0!important;padding:10px 12px;border-radius:11px;background:#7a9e7e2b;color:var(--olive)!important;font-weight:700; }.mizan-result.no { background:#b66f5b1f;color:var(--terra)!important; }
+.mizan-purchase-box { margin-top:14px;padding:13px 14px;border-radius:14px;border:1px solid #3d5a401a;background:#7a9e7e18;display:grid;gap:10px; }
+.mizan-purchase-box.tight { border-color:#c9a24b4d;background:#c9a24b17; }
+.mizan-purchase-box.no { border-color:#b66f5b3a;background:#b66f5b14; }
+.mizan-purchase-head { display:flex;justify-content:space-between;align-items:center;gap:8px; }
+.mizan-purchase-head strong { font-size:14px;color:var(--olive); }
+.mizan-purchase-box.no .mizan-purchase-head strong { color:var(--terra); }
+.mizan-purchase-head span { font-size:11px;font-weight:700;color:#3d5a40b5;direction:ltr; }
+.mizan-purchase-nums { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-top:8px;border-top:1px solid #3d5a4014; }
+.mizan-purchase-nums div { display:grid;gap:2px; }
+.mizan-purchase-nums small { font-size:10px;color:#3d5a409e; }
+.mizan-purchase-nums b { font-size:13px;color:var(--olive);direction:ltr;text-align:right; }
+.mizan-purchase-ai { display:flex;align-items:flex-start;gap:8px;padding:10px 11px;border-radius:11px;background:#fffdf9cc;color:var(--olive);font-size:12px;line-height:1.65; }
+.mizan-purchase-ai svg { flex:0 0 15px;width:15px;height:15px;margin-top:3px;color:var(--sage); }
+.mizan-purchase-ai.loading { align-items:center;color:#3d5a40b0; }
+.mizan-purchase-ai.error { background:#b66f5b14;color:var(--terra);font-size:11px; }
 .mizan-detail-line { display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #3d5a4017;font-size:13px;font-weight:600; }.mizan-detail-line strong { direction:ltr;white-space:nowrap; }
 .mizan-details-close { width:100%;margin-top:14px;background:var(--olive);color:var(--cream); }
 .mizan-monthly-card { margin-top:34px;padding:22px 24px;border:1px solid #3d5a4014;border-radius:20px;background:#7a9e7e17; }
