@@ -19,6 +19,7 @@ import {
   writeGuestData,
   type GuestData,
 } from '../lib/mizan-guest-storage';
+import type { NotificationPrefs } from '../components/MizanAccountPage';
 import { supabase, supabaseConfigured } from '../lib/supabase';
 import { toast } from './use-toast';
 
@@ -142,6 +143,7 @@ function rowToExpense(row: DbRow): Expense {
     spentAt: String(row.spent_at),
     category: typeof row.category === 'string' ? row.category : null,
     commitmentId: typeof row.commitment_id === 'string' ? row.commitment_id : null,
+    isLinkedPaidInstallment: false,
   };
 }
 
@@ -254,7 +256,7 @@ async function loadAccount(user: Pick<User, 'id' | 'email' | 'user_metadata'>): 
       .order('due_date', { ascending: true }),
     supabase
       .from('expenses')
-      .select('id, name, amount, spent_at, category, commitment_id')
+      .select('id, name, amount, spent_at, category, commitment_id, commitment_payment_id')
       .eq('user_id', userId)
       .gte('spent_at', previousStart)
       .lt('spent_at', nextStart)
@@ -281,21 +283,26 @@ async function loadAccount(user: Pick<User, 'id' | 'email' | 'user_metadata'>): 
   }
 
   const expenseRows = ((expensesResult.error ? [] : expensesResult.data) ?? []) as DbRow[];
+  const paidRows = ((paymentsResult.error ? [] : paymentsResult.data) ?? []) as DbRow[];
+  const paidExpenseIds = new Set(
+    paidRows
+      .map((row) => row.expense_id)
+      .filter((id): id is string => typeof id === 'string' && id.length > 0),
+  );
   const currentExpenses = expenseRows
     .filter((row) => String(row.spent_at) >= currentStart)
-    .map(rowToExpense);
+    .map((row) => ({
+      ...rowToExpense(row),
+      isLinkedPaidInstallment: paidExpenseIds.has(String(row.id)),
+    }));
   const previousMonthExpenses = expenseRows
     .filter((row) => String(row.spent_at) < currentStart)
     .reduce((sum, row) => sum + moneyValue(row.amount), 0);
-  const paidRows = ((paymentsResult.error ? [] : paymentsResult.data) ?? []) as DbRow[];
   const paidCommitmentIds = new Set<string>(
     paidRows
       .filter((row) => String(row.due_date) >= currentStart && String(row.due_date) < nextStart)
       .map((row) => String(row.commitment_id)),
   );
-  for (const exp of currentExpenses) {
-    if (exp.commitmentId) paidCommitmentIds.add(exp.commitmentId);
-  }
   const profileRow = profileResult.data as DbRow;
   const jamiyyaRow = (jamiyyaResult.error ? null : jamiyyaResult.data) as DbRow | null;
 
@@ -317,7 +324,28 @@ function friendlyError(error: unknown, fallback: string) {
   return error instanceof Error && error.message ? error.message : fallback;
 }
 
-export function useMizanController(): MizanHomeProps {
+const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
+  paymentReminders: true,
+  salaryReminder: true,
+  monthlySummary: false,
+};
+
+function readNotificationPrefs(user: User | null): NotificationPrefs {
+  const raw = user?.user_metadata?.notification_prefs;
+  if (!raw || typeof raw !== 'object') return DEFAULT_NOTIFICATION_PREFS;
+  const record = raw as Record<string, unknown>;
+  return {
+    paymentReminders: typeof record.paymentReminders === 'boolean' ? record.paymentReminders : true,
+    salaryReminder: typeof record.salaryReminder === 'boolean' ? record.salaryReminder : true,
+    monthlySummary: typeof record.monthlySummary === 'boolean' ? record.monthlySummary : false,
+  };
+}
+
+export function useMizanController(): MizanHomeProps & {
+  notificationPrefs: NotificationPrefs;
+  onChangePassword: (newPassword: string) => Promise<{ ok: boolean; error?: string }>;
+  onUpdateNotifications: (prefs: NotificationPrefs) => Promise<boolean>;
+} {
   const guestDataRef = useRef<GuestData>(readGuestData());
   const [guestData, setGuestData] = useState(guestDataRef.current);
   const [user, setUser] = useState<User | null>(null);
@@ -326,6 +354,7 @@ export function useMizanController(): MizanHomeProps {
   const [authPending, setAuthPending] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [profileSaving, setProfileSaving] = useState(false);
+  const [notificationPrefs, setNotificationPrefs] = useState<NotificationPrefs>(DEFAULT_NOTIFICATION_PREFS);
   const accountLoadId = useRef(0);
 
   const commitGuestData = useCallback((update: (previous: GuestData) => GuestData) => {
@@ -349,6 +378,7 @@ export function useMizanController(): MizanHomeProps {
     const requestId = ++accountLoadId.current;
     const nextUser = session?.user ?? null;
     setUser(nextUser);
+    setNotificationPrefs(readNotificationPrefs(nextUser));
     setAuthError(null);
 
     if (!nextUser) {
@@ -593,6 +623,41 @@ export function useMizanController(): MizanHomeProps {
       return true;
     }
 
+    if (expense.commitmentId) {
+      const linkedResult = await supabase.rpc('record_commitment_expense', {
+        p_expense_id: id,
+        p_user_id: user.id,
+        p_commitment_id: expense.commitmentId,
+        p_name: expense.name.trim(),
+        p_amount: expense.amount,
+        p_spent_at: expense.spentAt,
+        p_category: expense.category,
+      });
+      if (linkedResult.error) {
+        toast({
+          title: 'تعذر تسجيل الدفعة والمصروف معاً',
+          description: 'لم يُحفظ أي منهما. تحققي من حالة الالتزام وحاولي مرة أخرى.',
+        });
+        return false;
+      }
+
+      const mapped: Expense = {
+        ...expense,
+        id,
+        isLinkedPaidInstallment: true,
+        isSample: false,
+      };
+      setAccount((previous) => ({
+        ...previous,
+        expenses: [mapped, ...previous.expenses],
+        commitments: previous.commitments.map((c) =>
+          c.id === expense.commitmentId ? { ...c, isPaid: true } : c,
+        ),
+      }));
+      toast({ title: 'تم تسجيل الدفعة والمصروف معاً' });
+      return true;
+    }
+
     const { data, error } = await supabase
       .from('expenses')
       .insert({
@@ -602,7 +667,7 @@ export function useMizanController(): MizanHomeProps {
         amount: expense.amount,
         spent_at: expense.spentAt,
         category: expense.category,
-        commitment_id: expense.commitmentId,
+        commitment_id: null,
       })
       .select('id, name, amount, spent_at, category, commitment_id')
       .single();
@@ -618,30 +683,8 @@ export function useMizanController(): MizanHomeProps {
       return false;
     }
 
-    if (expense.commitmentId) {
-      const linkedCommitment = account.commitments.find((c) => c.id === expense.commitmentId);
-      await supabase.from('commitment_payments').upsert(
-        {
-          user_id: user.id,
-          commitment_id: expense.commitmentId,
-          due_date: linkedCommitment?.dueDate ?? expense.spentAt,
-          amount: expense.amount,
-          status: 'paid',
-          paid_at: new Date().toISOString(),
-          expense_id: id,
-        },
-        { onConflict: 'commitment_id,due_date' },
-      );
-    }
-
     const mapped = rowToExpense(data as DbRow);
-    setAccount((previous) => ({
-      ...previous,
-      expenses: [mapped, ...previous.expenses],
-      commitments: expense.commitmentId
-        ? previous.commitments.map((c) => (c.id === expense.commitmentId ? { ...c, isPaid: true } : c))
-        : previous.commitments,
-    }));
+    setAccount((previous) => ({ ...previous, expenses: [mapped, ...previous.expenses] }));
     toast({ title: 'تم حفظ المصروف' });
     return true;
   }, [account.commitments, commitGuestData, user]);
@@ -838,6 +881,40 @@ export function useMizanController(): MizanHomeProps {
     }
   }, []);
 
+  const changePassword = useCallback(async (newPassword: string): Promise<{ ok: boolean; error?: string }> => {
+    if (!user || !supabase) {
+      return { ok: false, error: 'يرجى تسجيل الدخول أولاً.' };
+    }
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) {
+      const msg = (error.message ?? '').toLowerCase();
+      if (msg.includes('different from the old password') || msg.includes('same password')) {
+        return { ok: false, error: 'يجب أن تختلف كلمة المرور الجديدة عن الحالية.' };
+      }
+      if (msg.includes('weak') || msg.includes('short') || msg.includes('at least')) {
+        return { ok: false, error: 'كلمة المرور قصيرة أو ضعيفة.' };
+      }
+      return { ok: false, error: 'تعذر تحديث كلمة المرور. حاولي مرة أخرى.' };
+    }
+    toast({ title: 'تم تحديث كلمة المرور بنجاح' });
+    return { ok: true };
+  }, [user]);
+
+  const updateNotifications = useCallback(async (prefs: NotificationPrefs): Promise<boolean> => {
+    if (!user || !supabase) return false;
+    setNotificationPrefs(prefs);
+    const { error } = await supabase.auth.updateUser({
+      data: { notification_prefs: prefs },
+    });
+    if (error) {
+      setNotificationPrefs(readNotificationPrefs(user));
+      toast({ title: 'تعذر حفظ إعدادات التنبيهات', description: 'حاولي مرة أخرى.' });
+      return false;
+    }
+    toast({ title: 'تم حفظ إعدادات التنبيهات' });
+    return true;
+  }, [user]);
+
   const requestJamiyyaAccess = useCallback(() => {
     setAuthError(null);
   }, []);
@@ -856,6 +933,9 @@ export function useMizanController(): MizanHomeProps {
     onCompleteOnboarding: updateProfile,
     onUpdateProfile: updateProfile,
     profileSaving,
+    notificationPrefs,
+    onChangePassword: changePassword,
+    onUpdateNotifications: updateNotifications,
     onAddCommitment: addCommitment,
     onAddExpense: addExpense,
     onToggleCommitmentPaid: toggleCommitmentPaid,

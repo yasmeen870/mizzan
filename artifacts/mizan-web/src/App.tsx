@@ -5,6 +5,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
 import { MizanHome } from './MizanHome';
+import { MizanAccountPage } from './components/MizanAccountPage';
 import { useMizanController } from './hooks/use-mizan-controller';
 import {
   Route,
@@ -22,6 +23,7 @@ function Router() {
     <RoutedErrorBoundary>
       <Switch>
         <Route path="/" component={MizanRoute} />
+        <Route path="/account" component={MizanAccountRoute} />
         <Route component={NotFound} />
       </Switch>
     </RoutedErrorBoundary>
@@ -31,6 +33,28 @@ function Router() {
 function MizanRoute() {
   const props = useMizanController();
   return <MizanHome {...props} />;
+}
+
+function MizanAccountRoute() {
+  const controller = useMizanController();
+  return (
+    <MizanAccountPage
+      mode={controller.mode}
+      loading={controller.loading}
+      profile={controller.profile}
+      profileSaving={controller.profileSaving}
+      notificationPrefs={controller.notificationPrefs}
+      onUpdateProfile={controller.onUpdateProfile}
+      onChangePassword={controller.onChangePassword}
+      onUpdateNotifications={controller.onUpdateNotifications}
+      onSignOut={controller.onSignOut}
+      onOpenAuth={controller.onOpenAuth}
+      onAuthSubmit={controller.onAuthSubmit}
+      onGoogleSignIn={controller.onGoogleSignIn}
+      authPending={controller.authPending}
+      authError={controller.authError}
+    />
+  );
 }
 
 function RoutedErrorBoundary({ children }: { children: ReactNode }) {

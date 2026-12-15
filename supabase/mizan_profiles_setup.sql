@@ -2,6 +2,9 @@
 -- Run manually in the SQL Editor of Mizan's Supabase project.
 -- This script preserves existing rows. Legacy mizan_commitments and
 -- mizan_expenses rows are copied into the current table names, not deleted.
+-- The explicit transaction applies all schema changes and legacy copies
+-- atomically. If any preflight, migration, or constraint fails, nothing commits.
+begin;
 
 -- 1. Profiles. Existing public.profiles rows are preserved.
 create table if not exists public.profiles (
@@ -102,6 +105,18 @@ begin
       pg_catalog.replace(new.id::text, '-', ''),
       12
     );
+  end if;
+
+  if exists (
+    select 1
+    from public.profiles p
+    where lower(p.username) = lower(normalized_username)
+      and p.id <> new.id
+  ) then
+    raise exception using
+      errcode = '23505',
+      message = 'Username already exists',
+      constraint = 'profiles_username_case_insensitive_unique';
   end if;
 
   insert into public.profiles (id, username, salary)
@@ -331,6 +346,38 @@ begin
 end;
 $$;
 
+create or replace function public.protect_linked_commitment_payment()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if tg_op = 'DELETE' and old.expense_id is not null
+    and pg_catalog.pg_trigger_depth() = 1 then
+    raise exception
+      'Unlink or delete the associated expense before deleting this payment';
+  end if;
+
+  if tg_op = 'UPDATE'
+    and old.expense_id is not null
+    and new.expense_id is distinct from old.expense_id
+    and exists (
+      select 1
+      from public.expenses e
+      where e.id = old.expense_id
+        and e.user_id = old.user_id
+    ) then
+    raise exception
+      'A payment cannot be unlinked or relinked while its expense exists; delete the expense first';
+  end if;
+
+  if tg_op = 'DELETE' then
+    return old;
+  end if;
+  return new;
+end;
+$$;
+
 create or replace function public.validate_expense_payment_link()
 returns trigger
 language plpgsql
@@ -379,18 +426,144 @@ create trigger commitment_payments_sync_expense
   after insert or update on public.commitment_payments
   for each row execute function public.sync_commitment_payment_expense();
 
+drop trigger if exists commitment_payments_protect_linked_delete on public.commitment_payments;
+create trigger commitment_payments_protect_linked_delete
+  before update or delete on public.commitment_payments
+  for each row execute function public.protect_linked_commitment_payment();
+
 drop trigger if exists expenses_validate_payment_link on public.expenses;
 create trigger expenses_validate_payment_link
   before insert or update on public.expenses
   for each row execute function public.validate_expense_payment_link();
+
+-- Record an expense against a commitment and mark its scheduled payment paid
+-- in one database transaction. If either write or either trigger fails, both
+-- writes roll back together.
+create or replace function public.record_commitment_expense(
+  p_expense_id uuid,
+  p_user_id uuid,
+  p_commitment_id uuid,
+  p_name text,
+  p_amount numeric,
+  p_spent_at date,
+  p_category text
+)
+returns uuid
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  commitment_due_date date;
+  payment_id uuid;
+begin
+  if (select auth.uid()) is distinct from p_user_id then
+    raise exception using
+      errcode = '42501',
+      message = 'You can only record expenses for your own account';
+  end if;
+
+  select c.due_date
+    into commitment_due_date
+  from public.commitments c
+  where c.id = p_commitment_id
+    and c.user_id = p_user_id
+  for update;
+
+  if not found then
+    raise exception using
+      errcode = '23503',
+      message = 'The commitment does not exist or does not belong to this user';
+  end if;
+
+  insert into public.expenses (
+    id, user_id, commitment_id, name, amount, spent_at, category
+  )
+  values (
+    p_expense_id,
+    p_user_id,
+    p_commitment_id,
+    pg_catalog.btrim(p_name),
+    p_amount,
+    p_spent_at,
+    p_category
+  );
+
+  insert into public.commitment_payments as existing (
+    user_id, commitment_id, due_date, amount, status, paid_at, expense_id
+  )
+  values (
+    p_user_id,
+    p_commitment_id,
+    commitment_due_date,
+    p_amount,
+    'paid',
+    pg_catalog.now(),
+    p_expense_id
+  )
+  on conflict (commitment_id, due_date)
+  do update set
+    amount = excluded.amount,
+    status = 'paid',
+    paid_at = pg_catalog.now(),
+    expense_id = excluded.expense_id
+  where existing.user_id = excluded.user_id
+    and (
+      existing.expense_id is null
+      or existing.expense_id = excluded.expense_id
+    )
+  returning id into payment_id;
+
+  if payment_id is null then
+    raise exception using
+      errcode = '23505',
+      message = 'This payment cycle already has a different linked expense';
+  end if;
+
+  return p_expense_id;
+end;
+$$;
 
 -- 5. Migrate existing legacy app tables without deleting or changing their rows.
 -- The old names were mizan_commitments and mizan_expenses; current app queries
 -- commitments and expenses. Conflicting IDs already present in the new tables
 -- are left untouched.
 do $$
+declare
+  expected record;
+  missing_or_wrong text;
 begin
   if pg_catalog.to_regclass('public.mizan_commitments') is not null then
+    select pg_catalog.string_agg(
+      expected.column_name || ' expected ' || expected.data_type,
+      ', '
+    )
+      into missing_or_wrong
+    from (
+      values
+        ('id', 'uuid'),
+        ('user_id', 'uuid'),
+        ('name', 'text'),
+        ('kind', 'text'),
+        ('amount', 'numeric'),
+        ('due_date', 'date'),
+        ('frequency', 'text')
+    ) as expected(column_name, data_type)
+    where not exists (
+      select 1
+      from information_schema.columns actual
+      where actual.table_schema = 'public'
+        and actual.table_name = 'mizan_commitments'
+        and actual.column_name = expected.column_name
+        and actual.data_type = expected.data_type
+    );
+
+    if missing_or_wrong is not null then
+      raise exception
+        'Legacy public.mizan_commitments has missing or incompatible columns: %',
+        missing_or_wrong;
+    end if;
+
     execute $migrate$
       insert into public.commitments
         (id, user_id, name, kind, amount, due_date, frequency)
@@ -402,6 +575,47 @@ begin
   end if;
 
   if pg_catalog.to_regclass('public.mizan_expenses') is not null then
+    select pg_catalog.string_agg(
+      expected.column_name || ' expected ' || expected.data_type,
+      ', '
+    )
+      into missing_or_wrong
+    from (
+      values
+        ('id', 'uuid'),
+        ('user_id', 'uuid'),
+        ('commitment_id', 'uuid'),
+        ('name', 'text'),
+        ('amount', 'numeric'),
+        ('spent_at', 'date'),
+        ('category', 'text')
+    ) as expected(column_name, data_type)
+    where not exists (
+      select 1
+      from information_schema.columns actual
+      where actual.table_schema = 'public'
+        and actual.table_name = 'mizan_expenses'
+        and actual.column_name = expected.column_name
+        and actual.data_type = expected.data_type
+    );
+
+    if missing_or_wrong is not null then
+      raise exception
+        'Legacy public.mizan_expenses has missing or incompatible columns: %',
+        missing_or_wrong;
+    end if;
+
+    if exists (
+      select 1
+      from public.mizan_expenses old
+      where old.commitment_id is not null
+      group by old.commitment_id, old.spent_at
+      having count(*) > 1
+    ) then
+      raise exception
+        'Legacy mizan_expenses has multiple expenses for the same commitment and date; reconcile those rows before migrating payment links';
+    end if;
+
     execute $migrate$
       insert into public.expenses
         (id, user_id, commitment_id, name, amount, spent_at, category)
@@ -424,6 +638,61 @@ begin
       from public.mizan_expenses old
       on conflict (id) do nothing
     $migrate$;
+
+    -- In the legacy app, commitment_id marked an expense as a paid installment.
+    -- Recreate that paid-payment link so the dashboard still deduplicates it.
+    execute $migrate$
+      insert into public.commitment_payments as existing
+        (user_id, commitment_id, due_date, amount, status, paid_at, expense_id)
+      select
+        old.user_id,
+        old.commitment_id,
+        old.spent_at,
+        old.amount,
+        'paid',
+        pg_catalog.now(),
+        old.id
+      from public.mizan_expenses old
+      join public.commitments c
+        on c.id = old.commitment_id
+       and c.user_id = old.user_id
+      on conflict (commitment_id, due_date)
+      do update set
+        amount = excluded.amount,
+        status = 'paid',
+        paid_at = coalesce(
+          existing.paid_at,
+          excluded.paid_at
+        ),
+        expense_id = coalesce(
+          existing.expense_id,
+          excluded.expense_id
+        )
+      where existing.user_id = excluded.user_id
+        and (
+          existing.expense_id is null
+          or existing.expense_id = excluded.expense_id
+        )
+    $migrate$;
+
+    if exists (
+      select 1
+      from public.mizan_expenses old
+      join public.commitments c
+        on c.id = old.commitment_id
+       and c.user_id = old.user_id
+      where not exists (
+        select 1
+        from public.commitment_payments p
+        where p.commitment_id = old.commitment_id
+          and p.due_date = old.spent_at
+          and p.user_id = old.user_id
+          and p.expense_id = old.id
+      )
+    ) then
+      raise exception
+        'A legacy linked expense conflicts with an existing payment link; no migration changes were committed';
+    end if;
   end if;
 end;
 $$;
@@ -519,7 +788,18 @@ revoke all on function public.validate_commitment_payment()
   from public, anon, authenticated;
 revoke all on function public.sync_commitment_payment_expense()
   from public, anon, authenticated;
+revoke all on function public.protect_linked_commitment_payment()
+  from public, anon, authenticated;
 revoke all on function public.validate_expense_payment_link()
   from public, anon, authenticated;
 revoke all on function public.set_updated_at()
   from public, anon, authenticated;
+
+revoke all on function public.record_commitment_expense(
+  uuid, uuid, uuid, text, numeric, date, text
+) from public, anon, authenticated;
+grant execute on function public.record_commitment_expense(
+  uuid, uuid, uuid, text, numeric, date, text
+) to authenticated;
+
+commit;

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Link, useLocation } from 'wouter';
 import { useSendMizanAssistantMessage } from '@workspace/api-client-react';
 import { Bell, CalendarDays, Check, ChevronLeft, CircleHelp, CreditCard, HandCoins, LockKeyhole, LogIn, Plus, Scale, ShieldCheck, Sparkles, UserCog, Wallet, X } from 'lucide-react';
 import { MizanAuthDialog, type AuthMode } from './components/MizanAuthDialog';
@@ -23,7 +24,7 @@ export type CommitmentPayment = {
 };
 export type Expense = {
   id: string; name: string; amount: number; spentAt: string; category: string | null;
-  commitmentId: string | null; isSample?: boolean;
+  commitmentId: string | null; isLinkedPaidInstallment?: boolean; isSample?: boolean;
 };
 export type Profile = {
   username: string;
@@ -149,6 +150,7 @@ export function MizanHome(props: MizanHomeProps) {
   const assistantMutation = useSendMizanAssistantMessage();
   const [details, setDetails] = useState<'commitments' | 'expenses' | null>(null);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
+  const [, setLocation] = useLocation();
   const monthKey = today.slice(0, 7);
   const monthlyCommitments = useMemo(() => commitments.filter((item) =>
     item.frequency === 'monthly' || item.dueDate.slice(0, 7) === monthKey), [commitments, monthKey]);
@@ -158,10 +160,13 @@ export function MizanHome(props: MizanHomeProps) {
   const expensesTotal = useMemo(() => currentMonthExpenses.reduce((sum, item) => sum + item.amount, 0), [currentMonthExpenses]);
   const linkedPaidAmount = useMemo(() => monthlyCommitments.reduce((sum, commitment) => {
     const linkedExpenses = currentMonthExpenses
-      .filter((expense) => expense.commitmentId === commitment.id)
+      .filter((expense) =>
+        expense.commitmentId === commitment.id &&
+        (expense.isLinkedPaidInstallment === true || (mode === 'guest' && commitment.isPaid)),
+      )
       .reduce((expenseSum, expense) => expenseSum + expense.amount, 0);
     return sum + Math.min(commitment.amount, linkedExpenses);
-  }, 0), [currentMonthExpenses, monthlyCommitments]);
+  }, 0), [currentMonthExpenses, mode, monthlyCommitments]);
   const remaining = (profile?.salary ?? 0) - commitmentsTotal - expensesTotal + linkedPaidAmount;
   const previousMonthExpenses = suppliedPreviousMonthExpenses ?? (mode === 'guest' ? 210 : 0);
   const changePercent = previousMonthExpenses ? Math.round(((previousMonthExpenses - expensesTotal) / previousMonthExpenses) * 100) : 0;
@@ -357,7 +362,7 @@ export function MizanHome(props: MizanHomeProps) {
             <button className="mizan-iconbtn" type="button" aria-label="التنبيهات القادمة" onClick={() => document.getElementById('mizan-upcoming-title')?.scrollIntoView({ behavior: 'smooth' })} data-testid="button-upcoming"><Bell /><i className="mizan-dot" /></button>
             {mode === 'authenticated' ? <div className="mizan-account-wrap">
               <button className="mizan-account" type="button" onClick={() => setShowAccountMenu((open) => !open)} aria-expanded={showAccountMenu} data-testid="button-account-menu"><span>{(displayName || 'م').slice(0, 1)}</span><span className="mizan-account-label">{displayName || 'حسابي'}</span></button>
-              {showAccountMenu && <div className="mizan-account-menu"><span>{displayName || 'حسابي'}</span><button type="button" onClick={openAccountModal} data-testid="button-open-account"><UserCog size={14} /> حسابي</button><button type="button" onClick={() => { setShowAccountMenu(false); onSignOut(); }} data-testid="button-sign-out">تسجيل الخروج</button></div>}
+              {showAccountMenu && <div className="mizan-account-menu"><span>{displayName || 'حسابي'}</span><button type="button" onClick={() => { setShowAccountMenu(false); setLocation('/account'); }} data-testid="button-open-account"><UserCog size={14} /> حسابي</button><button type="button" onClick={() => { setShowAccountMenu(false); onSignOut(); }} data-testid="button-sign-out">تسجيل الخروج</button></div>}
             </div> :
               <button className="mizan-account" type="button" onClick={() => auth('login')} data-testid="button-open-login"><LogIn /><span className="mizan-account-label">دخول</span></button>}
           </div>
@@ -366,6 +371,7 @@ export function MizanHome(props: MizanHomeProps) {
           <a href="#greeting-title" aria-current="page" data-testid="link-home">الرئيسية</a>
           <a href="#mizan-overview-title" data-testid="link-commitments">التزاماتي</a>
           <a href="#mizan-upcoming-title" data-testid="link-payments">الدفعات</a>
+          {mode === 'authenticated' && <Link href="/account" data-testid="link-account">حسابي</Link>}
         </nav>
       </div>
       <section className="mizan-greeting" aria-labelledby="greeting-title">
