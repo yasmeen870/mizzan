@@ -315,8 +315,12 @@
 .mizan { --sage:#7A9E7E;--olive:#3D5A40;--cream:#FAF7F0;--gold:#C9A24B;--terra:#B66F5B;min-height:100dvh;background:var(--cream);color:var(--olive);font-family:'Tajawal',sans-serif;direction:rtl;padding:28px clamp(20px,5vw,76px) 42px; }
 .mizan * { box-sizing:border-box; }
 .mizan-shell { max-width:1440px;margin:auto; }
+.mizan-topbar { position:relative; }
 .mizan-header,.mizan-tools,.mizan-brand { display:flex;align-items:center; }
 .mizan-header { justify-content:space-between;height:42px; }
+.mizan-nav-capsule { position:absolute;top:50%;left:50%;z-index:2;display:flex;align-items:center;gap:4px;transform:translate(-50%,-50%);padding:5px;border:1px solid #3d5a4017;border-radius:999px;background:#faf7f0ed;box-shadow:0 7px 20px #3d5a4012;white-space:nowrap; }
+.mizan-nav-capsule a { display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:0 16px;border-radius:999px;color:#3d5a40b8;font-size:12px;font-weight:600;text-decoration:none;transition:background .18s ease,color .18s ease; }
+.mizan-nav-capsule a:hover,.mizan-nav-capsule a[aria-current="page"] { background:#7a9e7e29;color:var(--olive); }
 .mizan-brand { gap:9px;font-size:22px;font-weight:800; }
 .mizan-mark { width:32px;height:32px;color:var(--sage); }
 .mizan-tools { gap:12px; }
@@ -326,17 +330,17 @@
 .mizan-greeting { margin:26px 0 18px; }
 .mizan-greeting h1 { margin:0 0 3px;font-size:28px;line-height:1.25;font-weight:700; }
 .mizan-greeting p { margin:0;color:#3d5a40ab;font-size:14px;font-weight:500; }
-.mizan-balance { position:relative;height:220px;padding:24px 28px;border-radius:22px;overflow:hidden;background:linear-gradient(145deg,#7a9e7e33,#7a9e7e57);box-shadow:0 8px 22px #3d5a4014; }
-.mizan-balance:after,.mizan-balance:before { content:"";position:absolute;inset:auto -26px -82px auto;width:230px;height:230px;border:1px solid #3d5a4017;border-radius:50%; }
-.mizan-balance:before { inset:auto -3px -107px auto;border-color:#3d5a4012; }
-.mizan-eyebrow { position:relative;z-index:1;font-size:14px;font-weight:600;color:#3d5a40c7; }
-.mizan-period { position:absolute;left:20px;top:18px;padding:5px 10px;border:1px solid #3d5a4021;border-radius:20px;font-size:11px;color:#3d5a40a8; }
-.mizan-amount { direction:ltr;text-align:right;position:relative;z-index:1;margin-top:9px;font-size:44px;line-height:1.05;font-weight:800;letter-spacing:-1.2px; }
+.mizan-balance { position:relative;height:220px;padding:24px 28px;border-radius:22px;overflow:hidden;background:var(--olive);color:var(--cream);box-shadow:0 10px 26px #3d5a4026; }
+.mizan-balance:after,.mizan-balance:before { content:"";position:absolute;inset:auto -26px -82px auto;width:230px;height:230px;border:1px solid #faf7f02e;border-radius:50%; }
+.mizan-balance:before { inset:auto -3px -107px auto;border-color:#faf7f020; }
+.mizan-eyebrow { position:relative;z-index:1;font-size:14px;font-weight:600;color:#faf7f0d6; }
+.mizan-period { position:absolute;left:20px;top:18px;padding:5px 10px;border:1px solid #faf7f044;border-radius:20px;font-size:11px;color:#faf7f0c7; }
+.mizan-amount { direction:ltr;text-align:right;position:relative;z-index:1;margin-top:9px;color:var(--cream);font-size:44px;line-height:1.05;font-weight:800;letter-spacing:-1.2px; }
 .mizan-amount small { margin-right:5px;font-size:17px;letter-spacing:0; }
-.mizan-balance-note { position:relative;z-index:1;margin-top:7px;font-size:12px;color:#3d5a40b3; }
+.mizan-balance-note { position:relative;z-index:1;margin-top:7px;font-size:12px;color:#faf7f0b8; }
 .mizan-balance-foot { position:absolute;bottom:18px;right:28px;z-index:1;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600; }
 .mizan-balance-foot svg { width:14px;height:14px; }
-.mizan-columns { display:grid;grid-template-columns:minmax(330px,.95fr) minmax(0,1.4fr);gap:clamp(28px,5vw,72px);align-items:start;margin-top:28px; }
+.mizan-columns { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,56px);align-items:start;margin-top:28px; }
 .mizan-section-head { display:flex;align-items:center;justify-content:space-between;margin:0 1px 12px; }
 .mizan-section-head h2 { margin:0;font-size:19px;font-weight:700; }
 .mizan-viewall { color:var(--sage);font-size:12px;font-weight:600; }
@@ -388,9 +392,21 @@
 .mizan-result { margin:13px 0 0!important;padding:10px 12px;border-radius:11px;background:#7a9e7e2b;color:var(--olive)!important;font-weight:700; }.mizan-result.no { background:#b66f5b1f;color:var(--terra)!important; }
 .mizan-detail-line { display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #3d5a4017;font-size:13px;font-weight:600; }.mizan-detail-line strong { direction:ltr;white-space:nowrap; }
 .mizan-details-close { width:100%;margin-top:14px;background:var(--olive);color:var(--cream); }
-@media(max-width:860px){.mizan-columns{grid-template-columns:1fr;gap:28px}}
-@media(max-width:560px){.mizan{padding:20px 21px 30px}.mizan-greeting{margin-top:23px}.mizan-greeting h1{font-size:23px}.mizan-balance{height:205px;padding:20px}.mizan-amount{font-size:38px}.mizan-balance-foot{right:20px}.mizan-section-head h2{font-size:16px}.mizan-outgoing-grid{grid-template-columns:1fr;gap:9px}.mizan-summary-card{min-height:99px;padding:12px 14px}.mizan-summary-top{justify-content:flex-start}.mizan-summary-icon{position:absolute;left:13px;top:12px}.mizan-summary-value{margin-top:7px;font-size:22px}.mizan-summary-caption{margin-top:4px}.mizan-summary-open{left:16px;bottom:15px}.mizan-payment-list{grid-template-columns:1fr;gap:8px}.mizan-payment{min-height:76px;padding:11px 12px}.mizan-payment-main strong,.mizan-payment-amount{font-size:12px}.mizan-payment-end{min-width:82px}}
-@media(max-width:360px){.mizan{padding:16px}.mizan-balance{height:193px}.mizan-amount{font-size:34px}.mizan-payment{gap:8px;padding-inline:9px}.mizan-payment-end{min-width:76px}}
+.mizan-monthly-card { margin-top:34px;padding:22px 24px;border:1px solid #3d5a4014;border-radius:20px;background:#7a9e7e17; }
+.mizan-monthly-heading { display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px; }
+.mizan-monthly-heading h2 { margin:0;font-size:19px;font-weight:700; }
+.mizan-monthly-heading p { margin:4px 0 0;color:#3d5a409e;font-size:12px; }
+.mizan-monthly-change { flex:none;padding:7px 12px;border-radius:999px;background:#7a9e7e29;color:var(--olive);font-size:11px;font-weight:700; }
+.mizan-monthly-bars { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px; }
+.mizan-monthly-label { display:flex;justify-content:space-between;gap:10px;margin-bottom:9px;font-size:12px;font-weight:600; }
+.mizan-monthly-label strong { white-space:nowrap;font-size:13px;direction:ltr; }
+.mizan-monthly .mizan-chart-track { height:9px; }
+.mizan-month-current { background:var(--sage); }
+.mizan-month-previous { background:var(--gold); }
+.mizan-monthly-note { margin:18px 0 0;color:#3d5a40b0;font-size:12px;font-weight:600; }
+@media(max-width:860px){.mizan-nav-capsule{position:static;width:max-content;max-width:100%;margin:13px auto 0;transform:none}.mizan-columns{grid-template-columns:1fr;gap:26px}.mizan-monthly-card{margin-top:28px}}
+@media(max-width:560px){.mizan{padding:20px 21px 30px}.mizan-nav-capsule a{min-height:30px;padding:0 13px;font-size:11px}.mizan-greeting{margin-top:21px}.mizan-greeting h1{font-size:23px}.mizan-balance{height:205px;padding:20px}.mizan-amount{font-size:38px}.mizan-balance-foot{right:20px}.mizan-section-head h2{font-size:16px}.mizan-outgoing-grid{grid-template-columns:1fr;gap:9px}.mizan-summary-card{min-height:99px;padding:12px 14px}.mizan-summary-top{justify-content:flex-start}.mizan-summary-icon{position:absolute;left:13px;top:12px}.mizan-summary-value{margin-top:7px;font-size:22px}.mizan-summary-caption{margin-top:4px}.mizan-summary-open{left:16px;bottom:15px}.mizan-payment-list{grid-template-columns:1fr;gap:8px}.mizan-payment{min-height:76px;padding:11px 12px}.mizan-payment-main strong,.mizan-payment-amount{font-size:12px}.mizan-payment-end{min-width:82px}.mizan-monthly-card{margin-top:24px;padding:17px 15px}.mizan-monthly-heading{align-items:flex-start;margin-bottom:16px}.mizan-monthly-heading h2{font-size:16px}.mizan-monthly-heading p{font-size:10px}.mizan-monthly-change{padding:6px 8px;font-size:9px}.mizan-monthly-bars{grid-template-columns:1fr;gap:17px}.mizan-monthly-label{font-size:11px}.mizan-monthly-note{margin-top:15px;font-size:11px}}
+@media(max-width:360px){.mizan{padding:16px}.mizan-nav-capsule a{padding:0 10px}.mizan-balance{height:193px}.mizan-amount{font-size:34px}.mizan-payment{gap:8px;padding-inline:9px}.mizan-payment-end{min-width:76px}.mizan-monthly-card{padding:15px 12px}}
 
 /**
  * Using the elevate system.

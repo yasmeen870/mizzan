@@ -57,6 +57,9 @@ export function MizanHome() {
     });
   }, []);
   const expensesTotal = useMemo(() => expenseDetails.reduce((sum, item) => sum + item.amount, 0), [expenseDetails]);
+  const previousMonthExpenses = 210;
+  const monthlySaving = previousMonthExpenses - expensesTotal;
+  const monthlySavingPercent = Math.round((monthlySaving / previousMonthExpenses) * 100);
   const payments = useMemo(() => paymentData.map((payment) => {
     const reference = new Date('2026-12-14T00:00:00');
     const daysRemaining = Math.round((new Date(`${payment.date}T00:00:00`).getTime() - reference.getTime()) / 86_400_000);
@@ -69,17 +72,24 @@ export function MizanHome() {
 
   return <main className="mizan" dir="rtl" lang="ar">
     <div className="mizan-shell">
-      <header className="mizan-header">
-        <div className="mizan-brand"><BrandMark className="mizan-mark"/><span>ميزان</span></div>
-        <div className="mizan-tools" aria-label="أدوات الحساب">
-          <div className="mizan-iconbtn" aria-label="الإشعارات — معاينة فقط">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><i className="mizan-dot"/>
+      <div className="mizan-topbar">
+        <header className="mizan-header">
+          <div className="mizan-brand"><BrandMark className="mizan-mark"/><span>ميزان</span></div>
+          <div className="mizan-tools" aria-label="أدوات الحساب">
+            <div className="mizan-iconbtn" aria-label="الإشعارات — معاينة فقط">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><i className="mizan-dot"/>
+            </div>
+            <div className="mizan-iconbtn" aria-label="الملف الشخصي — معاينة فقط">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="8" r="3.4"/><path d="M5.5 20c.7-3.2 2.9-5 6.5-5s5.8 1.8 6.5 5"/></svg>
+            </div>
           </div>
-          <div className="mizan-iconbtn" aria-label="الملف الشخصي — معاينة فقط">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="8" r="3.4"/><path d="M5.5 20c.7-3.2 2.9-5 6.5-5s5.8 1.8 6.5 5"/></svg>
-          </div>
-        </div>
-      </header>
+        </header>
+        <nav className="mizan-nav-capsule" aria-label="التنقل الرئيسي">
+          <a href="#greeting-title" aria-current="page">الرئيسية</a>
+          <a href="#mizan-overview-title">التزاماتي</a>
+          <a href="#mizan-upcoming-title">الدفعات</a>
+        </nav>
+      </div>
       <section className="mizan-greeting" aria-labelledby="greeting-title">
         <h1 id="greeting-title">أهلاً سارة</h1>
         <p>يومك جميل، وهذه صورة أموالك لهذا الشهر.</p>
@@ -134,6 +144,26 @@ export function MizanHome() {
           <div className="mizan-footnote"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.5 13 3v4.2c0 3.1-2 5.5-5 7.3-3-1.8-5-4.2-5-7.3V3l5-1.5Z" stroke="currentColor" strokeWidth="1.1"/><path d="m5.5 7.8 1.6 1.6 3.4-3.5" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round"/></svg><span>قراراتك المالية، على راحتك</span></div>
         </section>
       </div>
+      <section className="mizan-monthly-card" aria-labelledby="mizan-monthly-title">
+        <div className="mizan-monthly-heading">
+          <div>
+            <h2 id="mizan-monthly-title">مقارنة شهرية</h2>
+            <p>مصاريفك الفعلية هذا الشهر مقارنة بالشهر الماضي</p>
+          </div>
+          <span className="mizan-monthly-change">انخفاض {monthlySavingPercent}%</span>
+        </div>
+        <div className="mizan-monthly-bars" role="img" aria-label={`مصاريف ديسمبر ${formatKwd(expensesTotal)} دينار، ومصاريف نوفمبر ${formatKwd(previousMonthExpenses)} دينار`}>
+          <div className="mizan-monthly-row">
+            <div className="mizan-monthly-label"><span>ديسمبر ٢٠٢٦ · هذا الشهر</span><strong>{formatKwd(expensesTotal)} د.ك</strong></div>
+            <div className="mizan-chart-track"><div className="mizan-chart-fill mizan-month-current" style={{ width: `${expensesTotal / previousMonthExpenses * 100}%` }}/></div>
+          </div>
+          <div className="mizan-monthly-row">
+            <div className="mizan-monthly-label"><span>نوفمبر ٢٠٢٦ · الشهر الماضي</span><strong>{formatKwd(previousMonthExpenses)} د.ك</strong></div>
+            <div className="mizan-chart-track"><div className="mizan-chart-fill mizan-month-previous" style={{ width: "100%" }}/></div>
+          </div>
+        </div>
+        <p className="mizan-monthly-note">وفّرتِ {formatKwd(monthlySaving)} د.ك مقارنة بالشهر الماضي.</p>
+      </section>
     </div>
     {decisionOpen && <div className="mizan-dialog-backdrop" onClick={() => setDecisionOpen(false)}>
       <section className="mizan-dialog" role="dialog" aria-modal="true" aria-labelledby="mizan-decision-title" onClick={(event) => event.stopPropagation()}>
