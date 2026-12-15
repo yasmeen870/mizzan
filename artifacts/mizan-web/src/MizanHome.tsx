@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
-import { ArrowDownLeft, Bell, CalendarDays, Check, ChevronLeft, CircleHelp, CreditCard, HandCoins, Loader2, LockKeyhole, LogIn, Plus, Scale, ShieldCheck, Sparkles, Wallet, X } from 'lucide-react';
+import { useSendMizanAssistantMessage } from '@workspace/api-client-react';
+import { Bell, CalendarDays, Check, ChevronLeft, CircleHelp, CreditCard, HandCoins, LockKeyhole, LogIn, Plus, Scale, ShieldCheck, Sparkles, Wallet, X } from 'lucide-react';
 import { MizanAuthDialog, type AuthMode } from './components/MizanAuthDialog';
+import MizanAiAssistant, { type MizanAiContext, type MizanAiMessage } from './components/MizanAiAssistant';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
@@ -43,17 +45,7 @@ export type MizanHomeProps = {
   previousMonthExpenses?: number;
 };
 
-type ModalKind = 'salary' | 'commitment' | 'expense' | 'jamiyya' | 'purchase' | null;
-type PurchaseKind = 'purchase' | 'installment' | 'subscription' | 'jamiyya';
-type PurchaseAdviceState = {
-  verdict: 'yes' | 'tight' | 'no';
-  verdictLabel: string;
-  currentRemaining: number;
-  remainingAfter: number;
-  aiLoading: boolean;
-  aiExplanation: string | null;
-  aiError: string | null;
-};
+type ModalKind = 'salary' | 'commitment' | 'expense' | 'jamiyya' | null;
 const money = (n: number) => new Intl.NumberFormat('ar-KW', { maximumFractionDigits: 2 }).format(n);
 const dateText = (date: string) => date ? new Intl.DateTimeFormat('ar-KW', { day: 'numeric', month: 'short' }).format(new Date(`${date}T00:00:00`)) : '—';
 const addDays = (days: number) => {
@@ -122,11 +114,10 @@ export function MizanHome(props: MizanHomeProps) {
   } = props;
   const [modal, setModal] = useState<ModalKind>(null);
   const [authMode, setAuthMode] = useState<AuthMode | null>(null);
-  const [purchaseName, setPurchaseName] = useState('');
-  const [purchaseKind, setPurchaseKind] = useState<PurchaseKind>('purchase');
-  const [purchaseAmount, setPurchaseAmount] = useState('');
-  const [purchaseChecked, setPurchaseChecked] = useState(false);
-  const [purchaseAdvice, setPurchaseAdvice] = useState<PurchaseAdviceState | null>(null);
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [assistantMessages, setAssistantMessages] = useState<MizanAiMessage[]>([]);
+  const [assistantError, setAssistantError] = useState<string | null>(null);
+  const assistantMutation = useSendMizanAssistantMessage();
   const [details, setDetails] = useState<'commitments' | 'expenses' | null>(null);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
   const monthKey = today.slice(0, 7);
@@ -146,8 +137,30 @@ export function MizanHome(props: MizanHomeProps) {
   const previousMonthExpenses = suppliedPreviousMonthExpenses ?? (mode === 'guest' ? 210 : 0);
   const changePercent = previousMonthExpenses ? Math.round(((previousMonthExpenses - expensesTotal) / previousMonthExpenses) * 100) : 0;
   const dateMonth = new Intl.DateTimeFormat('ar-KW', { month: 'long', year: 'numeric' }).format(new Date());
+  const needsSalarySetup = mode === 'authenticated' && !loading && Boolean(profile) && profile?.salary == null;
   const sortedPayments = useMemo(() => commitments
     .slice().sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 5), [commitments]);
+  const assistantContext: MizanAiContext = {
+    salary: profile?.salary ?? null,
+    remaining: profile?.salary == null ? null : remaining,
+    commitmentsTotal,
+    expensesTotal,
+    linkedPaidAmount,
+    expensesCount: currentMonthExpenses.length,
+    upcomingCommitments: sortedPayments.map(({ name, amount, dueDate, kind, frequency }) => ({
+      name,
+      amount,
+      dueDate,
+      kind,
+      frequency,
+    })),
+    isSampleData: Boolean(
+      profile?.isSample ||
+      jamiyya?.isSample ||
+      commitments.some((item) => item.isSample) ||
+      expenses.some((item) => item.isSample),
+    ),
+  };
   const detailItems = details === 'commitments' ? monthlyCommitments : currentMonthExpenses;
   const jamiyyaProgressSegments = jamiyya ? Math.min(Math.max(jamiyya.totalPayments, 1), 12) : 0;
   const completedProgressSegments = jamiyya
@@ -164,93 +177,49 @@ export function MizanHome(props: MizanHomeProps) {
     totalPayments: jamiyya?.totalPayments ?? 10,
   } });
   const auth = (modeToOpen: AuthMode) => { setAuthMode(modeToOpen); onOpenAuth(modeToOpen); };
+  const openAssistant = () => {
+    setAssistantError(null);
+    setAssistantOpen(true);
+  };
+  const sendAssistantMessage = (message: string) => {
+    const history = assistantMessages.slice(-10).map(({ role, content }) => ({ role, content }));
+    setAssistantMessages((current) => [...current, { id: crypto.randomUUID(), role: 'user', content: message }]);
+    setAssistantError(null);
+    assistantMutation.mutate(
+      { data: { message, history, context: assistantContext } },
+      {
+        onSuccess: (response) => {
+          setAssistantMessages((current) => [...current, {
+            id: crypto.randomUUID(),
+            role: 'assistant',
+            content: response.reply,
+            assessment: response.assessment ? {
+              verdictLabel: response.assessment.verdictLabel,
+              amount: response.assessment.amount,
+              remainingAfter: response.assessment.remainingAfter,
+            } : undefined,
+          }]);
+        },
+        onError: (error) => {
+          const apiError = error as { data?: { error?: string } };
+          setAssistantError(apiError.data?.error ?? 'تعذّر إرسال الرسالة. حاولي مرة أخرى بعد قليل.');
+        },
+      },
+    );
+  };
   const closeModal = () => {
     setModal(null);
-    setPurchaseChecked(false);
-    setPurchaseAdvice(null);
     salaryForm.reset({ amount: profile?.salary ?? 0 });
     commitmentForm.reset({ name: '', amount: 0, dueDate: today, kind: 'subscription', frequency: 'monthly' });
     expenseForm.reset({ name: '', amount: 0, spentAt: today, category: '', commitmentId: 'none' });
   };
-  const resetPurchase = () => {
-    setPurchaseChecked(false);
-    setPurchaseAdvice(null);
-  };
-  const handlePurchaseCheck = async () => {
-    const amount = Number(purchaseAmount);
-    if (!purchaseAmount || !Number.isFinite(amount) || amount <= 0) return;
-    setPurchaseChecked(true);
-    if (profile?.salary == null || profile.salary <= 0) {
-      setPurchaseAdvice(null);
-      return;
-    }
-    const remainingAfter = Math.round((remaining - amount) * 1000) / 1000;
-    const bufferRatio = remainingAfter / profile.salary;
-    const verdict: PurchaseAdviceState['verdict'] = amount > remaining ? 'no' : bufferRatio >= 0.15 ? 'yes' : 'tight';
-    const verdictLabel = verdict === 'yes' ? 'تقدرين تشترينه' : verdict === 'tight' ? 'تقدرين، لكن الهامش ضيق' : 'الأفضل تنتظرين';
-
-    setPurchaseAdvice({
-      verdict,
-      verdictLabel,
-      currentRemaining: remaining,
-      remainingAfter,
-      aiLoading: true,
-      aiExplanation: null,
-      aiError: null,
-    });
-
-    try {
-      const response = await fetch(`${import.meta.env.BASE_URL}api/mizan/purchase-advice`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          itemName: purchaseName.trim(),
-          kind: purchaseKind,
-          amount,
-          salary: profile.salary,
-          commitmentsTotal,
-          expensesTotal,
-          linkedPaidAmount,
-          jamiyyaContribution: jamiyya?.contributionAmount ?? null,
-          jamiyyaTurnNumber: jamiyya?.turnNumber ?? null,
-        }),
-      });
-      if (!response.ok) {
-        throw new Error('request_failed');
-      }
-      const data = await response.json() as {
-        verdict?: PurchaseAdviceState['verdict'];
-        verdictLabel?: string;
-        currentRemaining?: number;
-        remainingAfter?: number;
-        aiExplanation?: string | null;
-        aiError?: string | null;
-      };
-      setPurchaseAdvice((prev) => prev ? {
-        verdict: data.verdict ?? prev.verdict,
-        verdictLabel: data.verdictLabel ?? prev.verdictLabel,
-        currentRemaining: data.currentRemaining ?? prev.currentRemaining,
-        remainingAfter: data.remainingAfter ?? prev.remainingAfter,
-        aiLoading: false,
-        aiExplanation: data.aiExplanation ?? null,
-        aiError: data.aiError ?? null,
-      } : null);
-    } catch {
-      setPurchaseAdvice((prev) => prev ? {
-        ...prev,
-        aiLoading: false,
-        aiExplanation: null,
-        aiError: 'تعذّر الاتصال بخدمة الذكاء الاصطناعي حالياً، لكن الحساب الدقيق أعلاه جاهز.',
-      } : null);
-    }
-  };
   const signedAction = (action: () => void) => mode === 'guest' ? auth('login') : action();
 
-  return <main className="mizan" dir="rtl" lang="ar">
+  return <main className={`mizan${assistantOpen ? ' mizan-assistant-open' : ''}`} dir="rtl" lang="ar">
     <div className="mizan-shell">
       <div className="mizan-topbar">
         <header className="mizan-header">
-          <div className="mizan-brand"><BrandMark className="mizan-mark" /><span>ميزان</span></div>
+          <div className="mizan-brand"><img className="mizan-brand-logo" src={`${import.meta.env.BASE_URL}mizan-logo.png`} alt="" aria-hidden="true" /><span>ميزان</span></div>
           <div className="mizan-tools" aria-label="أدوات الحساب">
             <button className="mizan-iconbtn" type="button" aria-label="التنبيهات القادمة" onClick={() => document.getElementById('mizan-upcoming-title')?.scrollIntoView({ behavior: 'smooth' })} data-testid="button-upcoming"><Bell /><i className="mizan-dot" /></button>
             {mode === 'authenticated' ? <div className="mizan-account-wrap">
@@ -274,17 +243,48 @@ export function MizanHome(props: MizanHomeProps) {
       <section className="mizan-balance" aria-label="المتبقي هذا الشهر">
         <span className="mizan-period">{dateMonth}</span>
         <div className="mizan-eyebrow">المتبقي هذا الشهر</div>
-        <div className="mizan-amount" data-testid="text-remaining-balance">{profile?.salary == null ? '—' : money(remaining)}<small>د.ك</small></div>
-        <div className="mizan-balance-note">{profile?.salary == null ? 'أضيفي راتبك لتظهر لك صورة الشهر كاملة' : 'بعد الالتزامات والمصاريف المسجلة'}</div>
+        <div className="mizan-amount" data-testid="text-remaining-balance">{profile?.salary == null ? money(0) : money(remaining)}<small>د.ك</small></div>
+        <div className="mizan-balance-note">{profile?.salary == null ? 'ابدئي براتبك، وميزان يوضح لك الصورة خطوة بخطوة.' : 'هذا المتبقي بعد خصم التزاماتك ومصاريفك المسجّلة.'}</div>
         <button type="button" className="mizan-salary-link" onClick={() => { salaryForm.reset({ amount: profile?.salary ?? 0 }); setModal('salary'); }} data-testid="button-edit-salary">
           {profile?.salary == null ? <><Plus size={15} /> أضيفي راتبك</> : <>الراتب الشهري · {money(profile.salary)} د.ك <ChevronLeft size={14} /></>}
         </button>
-        <div className="mizan-balance-foot"><BrandMark /><span>ميزانك واضح، وخطوتك أهدأ</span></div>
+        <div className="mizan-balance-foot"><BrandMark /><span>خطوة بخطوة، نظّمي أموالك بثقة</span></div>
+      </section>
+
+      <section className="mizan-ai-teaser" aria-labelledby="mizan-ai-teaser-title" data-testid="section-ai-purchase">
+        <div className="mizan-ai-teaser-copy">
+          <span className="mizan-ai-teaser-mark"><Sparkles /></span>
+          <div>
+            <span className="mizan-kicker">مساعدك المالي</span>
+            <h2 id="mizan-ai-teaser-title">المستشار الذكي</h2>
+            <p>اسأل عن شراء جديد أو التزاماتك ومصاريفك، واكتب بالطريقة واللهجة اللي تريحك.</p>
+          </div>
+        </div>
+        <button type="button" className="mizan-ai-teaser-button" onClick={openAssistant} data-testid="button-open-ai-purchase">
+          <CircleHelp /> اسأل المستشار <ChevronLeft />
+        </button>
       </section>
 
       {loading ? <div className="mizan-skeleton" role="status" aria-label="جارٍ تحميل بياناتك" data-testid="status-loading">
         <div className="mizan-skeleton-line wide" /><div className="mizan-skeleton-grid"><i /><i /><i /></div><div className="mizan-skeleton-line" />
-      </div> : <>
+      </div> : needsSalarySetup ? (
+        <section className="mizan-onboarding" aria-labelledby="mizan-onboarding-title" data-testid="section-first-setup">
+          <div className="mizan-onboarding-intro">
+            <span className="mizan-onboarding-mark"><BrandMark /></span>
+            <div><span className="mizan-kicker">خطوتك الأولى</span><h2 id="mizan-onboarding-title">أهلاً بك في ميزان</h2><p>نجمع التزاماتك ومصاريفك في مكان واحد، لتعرفي كم يتبقى لك كل شهر.</p></div>
+          </div>
+          <div className="mizan-onboarding-preview"><span>المتبقي الشهري المبدئي</span><strong>{money(0)} <small>د.ك</small></strong><small>يبدأ من صفر ويتحدث بعد إدخال راتبك.</small></div>
+          <Form {...salaryForm}><form className="mizan-onboarding-form" onSubmit={salaryForm.handleSubmit((values) => onSaveSalary(values.amount))}>
+            <FormField control={salaryForm.control} name="amount" render={({ field }) => <FormItem><FormLabel>صافي الراتب الشهري · د.ك</FormLabel><FormControl><Input {...field} type="number" min="0.01" step="0.01" inputMode="decimal" placeholder="مثال: 850" data-testid="input-onboarding-salary" /></FormControl><FormMessage /></FormItem>} />
+            <p>اكتبي المبلغ الذي يصل لحسابك بعد الاستقطاعات.</p>
+            <Button type="submit" className="mizan-onboarding-save" data-testid="button-onboarding-save">حفظ ومتابعة</Button>
+          </form></Form>
+          <div className="mizan-onboarding-steps" aria-label="الخطوات التالية">
+            <div className="mizan-onboarding-step"><span>١</span><div><b>أضيفي التزاماتك</b><small>الاشتراكات والأقساط والجمعية</small></div><CreditCard /></div>
+            <div className="mizan-onboarding-step"><span>٢</span><div><b>سجّلي مصاريفك</b><small>لتعرفي كم بقي معك</small></div><Wallet /></div>
+          </div>
+        </section>
+      ) : <>
         <div className="mizan-action-row">
           <button type="button" className="mizan-add-action" onClick={() => signedAction(() => setModal('commitment'))} data-testid="button-add-commitment"><span><CreditCard /></span><span><b>أضيفي التزاماً</b><small>اشتراك أو قسط</small></span><Plus /></button>
           <button type="button" className="mizan-add-action expense" onClick={() => setModal('expense')} data-testid="button-add-expense"><span><Wallet /></span><span><b>سجّلي مصروفاً</b><small>مصروف اليوم</small></span><Plus /></button>
@@ -322,9 +322,6 @@ export function MizanHome(props: MizanHomeProps) {
                 <div className="mizan-payment-end"><strong className="mizan-payment-amount">{money(item.amount)} د.ك</strong><span className="mizan-status">{item.frequency === 'monthly' ? 'شهري' : 'مرة واحدة'}</span></div>
               </article>;
             })}</div> : <div className="mizan-empty"><CalendarDays /><strong>ما عندك دفعات قريبة</strong><span>أضيفي التزاماتك عشان نرتّب مواعيدها هنا.</span></div>}
-            <button className="mizan-cta" type="button" onClick={() => { setPurchaseName(''); setPurchaseKind('purchase'); setPurchaseAmount(''); resetPurchase(); setModal('purchase'); }} data-testid="button-purchase-check">
-              <span className="mizan-cta-label"><CircleHelp /> هل أقدر أشتري؟</span><ArrowDownLeft className="mizan-cta-arrow" />
-            </button>
             <div className="mizan-footnote"><ShieldCheck /><span>قراراتك المالية، على راحتك</span></div>
           </section>
         </div>
@@ -372,30 +369,6 @@ export function MizanHome(props: MizanHomeProps) {
           <FormField control={jamiyyaForm.control} name="nextPaymentDate" render={({ field }) => <FormItem><FormLabel>موعد الدفعة القادمة</FormLabel><FormControl><Input {...field} type="date" data-testid="input-jamiyya-date" /></FormControl><FormMessage /></FormItem>} />
           <div className="mizan-form-row"><FormField control={jamiyyaForm.control} name="completedPayments" render={({ field }) => <FormItem><FormLabel>دفعات مكتملة</FormLabel><FormControl><Input {...field} type="number" min="0" data-testid="input-jamiyya-completed" /></FormControl><FormMessage /></FormItem>} /><FormField control={jamiyyaForm.control} name="totalPayments" render={({ field }) => <FormItem><FormLabel>إجمالي الدفعات</FormLabel><FormControl><Input {...field} type="number" min="1" data-testid="input-jamiyya-total" /></FormControl><FormMessage /></FormItem>} /></div><FormActions close={closeModal} submit="حفظ الملخص" />
         </form></Form></>}
-        {modal === 'purchase' && <><h2 id="mizan-dialog-title">خلّينا نحسبها سوا</h2><p>اكتبي الشراء أو الالتزام اللي تفكرين فيه لنحسب أثره على ميزانيتك هذا الشهر.</p>
-          <div className="mizan-form">
-            <div><label className="mizan-label" htmlFor="purchase-name">ما الشيء الذي تفكرين فيه؟ <span className="mizan-optional">(اختياري)</span></label><Input id="purchase-name" className="mizan-dialog-input" value={purchaseName} onChange={(event) => { setPurchaseName(event.target.value); resetPurchase(); }} placeholder="مثال: قسط جوال، اشتراك نادي، جمعية" data-testid="input-purchase-name" /></div>
-            <div className="mizan-form-row">
-              <div><label className="mizan-label" htmlFor="purchase-kind">النوع</label><Select value={purchaseKind} onValueChange={(value) => { setPurchaseKind(value as PurchaseKind); resetPurchase(); }}><SelectTrigger id="purchase-kind" data-testid="select-purchase-kind"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="purchase">شراء مباشر</SelectItem><SelectItem value="installment">قسط شهري</SelectItem><SelectItem value="subscription">اشتراك شهري</SelectItem><SelectItem value="jamiyya">جمعية</SelectItem></SelectContent></Select></div>
-              <div><label className="mizan-label" htmlFor="purchase-amount">المبلغ · د.ك</label><Input id="purchase-amount" className="mizan-dialog-input" type="number" min="0" step="0.01" inputMode="decimal" value={purchaseAmount} onChange={(event) => { setPurchaseAmount(event.target.value); resetPurchase(); }} data-testid="input-purchase-amount" /></div>
-            </div>
-          </div>
-          {purchaseChecked && (profile?.salary == null || profile.salary <= 0 ? (
-            <p className="mizan-result no" role="status" data-testid="status-purchase-result">أضيفي راتبك أولاً حتى نحسب المتبقي بدقة.</p>
-          ) : purchaseAdvice && (
-            <div className={`mizan-purchase-box ${purchaseAdvice.verdict}`} role="status" data-testid="status-purchase-result">
-              <div className="mizan-purchase-head"><strong>{purchaseAdvice.verdictLabel}</strong><span>بعد القرار: {money(purchaseAdvice.remainingAfter)} د.ك</span></div>
-              <div className="mizan-purchase-nums"><div><small>المتبقي الحالي</small><b>{money(purchaseAdvice.currentRemaining)} د.ك</b></div><div><small>المتبقي آخر الشهر</small><b>{money(purchaseAdvice.remainingAfter)} د.ك</b></div></div>
-              {purchaseAdvice.aiLoading ? (
-                <div className="mizan-purchase-ai loading" data-testid="status-purchase-ai-loading"><Loader2 className="mizan-spin" /><span>جارٍ صياغة التوصية بالذكاء الاصطناعي...</span></div>
-              ) : purchaseAdvice.aiExplanation ? (
-                <div className="mizan-purchase-ai" data-testid="text-purchase-ai-explanation"><Sparkles /><span>{purchaseAdvice.aiExplanation}</span></div>
-              ) : purchaseAdvice.aiError ? (
-                <div className="mizan-purchase-ai error" data-testid="status-purchase-ai-error"><span>{purchaseAdvice.aiError}</span></div>
-              ) : null}
-            </div>
-          ))}
-          <div className="mizan-dialog-actions"><button type="button" className="mizan-cancel" onClick={closeModal} data-testid="button-cancel-purchase">رجوع</button><button type="button" className="mizan-check" disabled={purchaseAdvice?.aiLoading} onClick={() => void handlePurchaseCheck()} data-testid="button-calculate-purchase">{purchaseAdvice?.aiLoading ? 'جارٍ الحساب...' : 'احسبيها'}</button></div></>}
       </section>
     </div>}
     {details && <div className="mizan-dialog-backdrop" onClick={() => setDetails(null)}><section className="mizan-dialog" role="dialog" aria-modal="true" aria-labelledby="mizan-details-title" onClick={(event) => event.stopPropagation()} data-testid="dialog-details">
@@ -404,6 +377,15 @@ export function MizanHome(props: MizanHomeProps) {
       <button type="button" className="mizan-details-close" onClick={() => setDetails(null)} data-testid="button-close-details-done">تم</button>
     </section></div>}
     {authMode && <MizanAuthDialog mode={authMode} pending={authPending} error={authError} onClose={() => setAuthMode(null)} onModeChange={(next) => { setAuthMode(next); onOpenAuth(next); }} onSubmit={async (username, password) => { const signedIn = await onAuthSubmit?.(authMode, username, password); if (signedIn) setAuthMode(null); }} onGoogle={() => onGoogleSignIn?.()} />}
+    <MizanAiAssistant
+      open={assistantOpen}
+      onOpenChange={setAssistantOpen}
+      messages={assistantMessages}
+      pending={assistantMutation.isPending}
+      error={assistantError}
+      context={assistantContext}
+      onSend={sendAssistantMessage}
+    />
   </main>;
 }
 

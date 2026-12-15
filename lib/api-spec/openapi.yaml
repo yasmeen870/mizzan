@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: mizan
+    description: Mizan AI assistant
 paths:
   /healthz:
     get:
@@ -24,6 +26,43 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /mizan/assistant-chat:
+    post:
+      operationId: sendMizanAssistantMessage
+      tags: [mizan]
+      summary: Send a message to the Mizan financial assistant
+      description: Returns a clarifying answer or an affordability assessment grounded in the supplied Mizan financial context.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MizanAssistantChatInput"
+      responses:
+        "200":
+          description: Assistant reply and optional deterministic affordability assessment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MizanAssistantChatOutput"
+        "400":
+          description: Invalid chat input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: Assistant rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: AI service unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +72,138 @@ components:
           type: string
       required:
         - status
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+    MizanAssistantCommitment:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 80
+        amount:
+          type: number
+          minimum: 0
+          maximum: 1000000
+        dueDate:
+          type: string
+          format: date
+        kind:
+          type: string
+          enum: [subscription, jamiyya, installment]
+        frequency:
+          type: string
+          enum: [monthly, one-time]
+      required: [name, amount, dueDate, kind, frequency]
+    MizanAssistantContext:
+      type: object
+      properties:
+        salary:
+          type: [number, "null"]
+          minimum: 0
+          maximum: 1000000
+        remaining:
+          type: [number, "null"]
+        commitmentsTotal:
+          type: number
+          minimum: 0
+          maximum: 1000000
+        expensesTotal:
+          type: number
+          minimum: 0
+          maximum: 1000000
+        linkedPaidAmount:
+          type: number
+          minimum: 0
+          maximum: 1000000
+        expensesCount:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        upcomingCommitments:
+          type: array
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/MizanAssistantCommitment"
+        isSampleData:
+          type: boolean
+      required:
+        - salary
+        - remaining
+        - commitmentsTotal
+        - expensesTotal
+        - linkedPaidAmount
+        - expensesCount
+        - upcomingCommitments
+        - isSampleData
+    MizanAssistantHistoryMessage:
+      type: object
+      properties:
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+          minLength: 1
+          maxLength: 1200
+      required: [role, content]
+    MizanAssistantChatInput:
+      type: object
+      properties:
+        message:
+          type: string
+          minLength: 1
+          maxLength: 1200
+        history:
+          type: array
+          maxItems: 12
+          items:
+            $ref: "#/components/schemas/MizanAssistantHistoryMessage"
+        context:
+          $ref: "#/components/schemas/MizanAssistantContext"
+      required: [message, history, context]
+    MizanAssistantAssessment:
+      type: object
+      properties:
+        itemName:
+          type: string
+          maxLength: 80
+        amount:
+          type: number
+          minimum: 0
+          maximum: 1000000
+        frequency:
+          type: string
+          enum: [one-time, monthly]
+        verdict:
+          type: string
+          enum: [yes, tight, no]
+        verdictLabel:
+          type: string
+        currentRemaining:
+          type: number
+        remainingAfter:
+          type: number
+      required:
+        - itemName
+        - amount
+        - frequency
+        - verdict
+        - verdictLabel
+        - currentRemaining
+        - remainingAfter
+    MizanAssistantChatOutput:
+      type: object
+      properties:
+        reply:
+          type: string
+        assessment:
+          anyOf:
+            - $ref: "#/components/schemas/MizanAssistantAssessment"
+            - type: "null"
+      required: [reply, assessment]
 
