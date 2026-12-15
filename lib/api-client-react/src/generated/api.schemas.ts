@@ -45,6 +45,11 @@ export interface MizanAssistantCommitment {
 
 export interface MizanAssistantContext {
   /**
+     * @maxLength 80
+     * @nullable
+     */
+  displayName?: string | null;
+  /**
      * @minimum 0
      * @maximum 1000000
      * @nullable
@@ -137,8 +142,64 @@ export interface MizanAssistantAssessment {
   remainingAfter: number;
 }
 
+export type MizanAssistantProposedEntryEntryType = typeof MizanAssistantProposedEntryEntryType[keyof typeof MizanAssistantProposedEntryEntryType];
+
+
+export const MizanAssistantProposedEntryEntryType = {
+  commitment: 'commitment',
+  expense: 'expense',
+} as const;
+
+export type MizanAssistantProposedEntryKind = typeof MizanAssistantProposedEntryKind[keyof typeof MizanAssistantProposedEntryKind];
+
+
+export const MizanAssistantProposedEntryKind = {
+  subscription: 'subscription',
+  jamiyya: 'jamiyya',
+  installment: 'installment',
+} as const;
+
+export type MizanAssistantProposedEntryFrequency = typeof MizanAssistantProposedEntryFrequency[keyof typeof MizanAssistantProposedEntryFrequency];
+
+
+export const MizanAssistantProposedEntryFrequency = {
+  monthly: 'monthly',
+  'one-time': 'one-time',
+} as const;
+
+export interface MizanAssistantProposedEntry {
+  entryType: MizanAssistantProposedEntryEntryType;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  name: string;
+  /**
+     * @maximum 1000000
+     * @exclusiveMinimum 0
+     */
+  amount: number;
+  kind: MizanAssistantProposedEntryKind;
+  /**
+     * @maxLength 60
+     * @nullable
+     */
+  category?: string | null;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  dueDate: string;
+  frequency: MizanAssistantProposedEntryFrequency;
+  /**
+     * @minimum 1
+     * @maximum 360
+     * @nullable
+     */
+  remainingInstallments?: number | null;
+  alreadyPaid?: boolean;
+}
+
 export interface MizanAssistantChatOutput {
   reply: string;
   assessment: MizanAssistantAssessment | null;
+  proposedEntry?: MizanAssistantProposedEntry | null;
 }
 

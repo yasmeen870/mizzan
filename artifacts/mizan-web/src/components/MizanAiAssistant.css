@@ -170,6 +170,32 @@
 .mizan-ai-assessment > div svg { width: 13px; height: 13px; color: var(--mizan-ai-sage); }
 .mizan-ai-assessment > span { display: flex; justify-content: space-between; gap: 12px; color: #3d5a40a8; }
 .mizan-ai-assessment b { color: var(--mizan-ai-olive); }
+.mizan-ai-proposal { display: grid; gap: 10px; margin-top: 10px; padding: 11px 12px; border: 1px solid #c9a24b55; border-radius: 13px; background: #faf7f0; font-size: 11px; }
+.mizan-ai-proposal.is-saved { display: flex; align-items: center; gap: 7px; border-color: #7a9e7e66; background: #7a9e7e1c; color: var(--mizan-ai-olive); font-weight: 700; }
+.mizan-ai-proposal.is-saved svg { width: 14px; height: 14px; color: var(--mizan-ai-sage); flex: none; }
+.mizan-ai-proposal.is-cancelled { display: flex; align-items: center; gap: 7px; border-color: #3d5a4024; background: #3d5a400a; color: #3d5a4099; }
+.mizan-ai-proposal.is-cancelled svg { width: 14px; height: 14px; flex: none; }
+.mizan-ai-proposal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 6px; border-bottom: 1px solid #3d5a4014; }
+.mizan-ai-proposal-head strong { font-size: 12px; color: var(--mizan-ai-olive); }
+.mizan-ai-proposal-head span { padding: 2px 8px; border-radius: 999px; background: #c9a24b26; color: #7a5c1d; font-size: 10px; font-weight: 700; }
+.mizan-ai-proposal-rows { display: grid; gap: 5px; }
+.mizan-ai-proposal-rows > div { display: flex; justify-content: space-between; gap: 10px; }
+.mizan-ai-proposal-rows span { color: #3d5a409e; }
+.mizan-ai-proposal-rows b { color: var(--mizan-ai-olive); font-weight: 700; }
+.mizan-ai-proposal-edit { display: grid; gap: 7px; }
+.mizan-ai-proposal-edit label { display: grid; gap: 3px; }
+.mizan-ai-proposal-edit label span { font-size: 10px; color: #3d5a40a6; font-weight: 600; }
+.mizan-ai-proposal-edit input, .mizan-ai-proposal-edit select { width: 100%; min-height: 34px; padding: 4px 8px; border: 1px solid #3d5a402b; border-radius: 9px; background: #fffdf8; color: var(--mizan-ai-olive); font: 600 11px 'Tajawal',sans-serif; }
+.mizan-ai-proposal-edit-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.mizan-ai-proposal-done-edit { justify-self: start; padding: 4px 10px; border: 1px solid #7a9e7e4d; border-radius: 8px; background: #7a9e7e1f; color: var(--mizan-ai-olive); font: 700 10px 'Tajawal',sans-serif; cursor: pointer; }
+.mizan-ai-proposal-dest { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.mizan-ai-proposal-dest button { min-height: 32px; padding: 4px 6px; border: 1px solid #3d5a4026; border-radius: 9px; background: #fffdf8; color: #3d5a40b5; font: 600 10px 'Tajawal',sans-serif; cursor: pointer; }
+.mizan-ai-proposal-dest button.active { border-color: var(--mizan-ai-olive); background: var(--mizan-ai-olive); color: var(--mizan-ai-cream); }
+.mizan-ai-proposal-actions { display: flex; align-items: center; gap: 6px; padding-top: 4px; }
+.mizan-ai-proposal-confirm { display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: 1; min-height: 34px; padding: 0 10px; border: 0; border-radius: 10px; background: var(--mizan-ai-gold); color: #243827; font: 700 11px 'Tajawal',sans-serif; cursor: pointer; }
+.mizan-ai-proposal-confirm svg, .mizan-ai-proposal-edit-btn svg { width: 13px; height: 13px; }
+.mizan-ai-proposal-edit-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 0 10px; border: 1px solid #3d5a4024; border-radius: 10px; background: #fffdf8; color: var(--mizan-ai-olive); font: 600 11px 'Tajawal',sans-serif; cursor: pointer; }
+.mizan-ai-proposal-cancel { min-height: 34px; padding: 0 10px; border: 0; border-radius: 10px; background: #b66f5b1a; color: var(--mizan-ai-terra); font: 600 11px 'Tajawal',sans-serif; cursor: pointer; }
 .mizan-ai-pending { display: flex; align-self: flex-end; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 15px 15px 15px 4px; background: #edf1e9; color: #3d5a40b8; font-size: 11px; }
 .mizan-ai-pending > svg { width: 13px; height: 13px; animation: mizan-ai-spin 1.5s linear infinite; }
 .mizan-ai-typing { display: flex; gap: 3px; }

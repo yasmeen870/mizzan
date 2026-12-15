@@ -19,3 +19,7 @@ export * from './mizanAssistantCommitmentKind';
 export * from './mizanAssistantContext';
 export * from './mizanAssistantHistoryMessage';
 export * from './mizanAssistantHistoryMessageRole';
+export * from './mizanAssistantProposedEntry';
+export * from './mizanAssistantProposedEntryEntryType';
+export * from './mizanAssistantProposedEntryFrequency';
+export * from './mizanAssistantProposedEntryKind';

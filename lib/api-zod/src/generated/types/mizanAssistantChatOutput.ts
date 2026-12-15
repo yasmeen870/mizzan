@@ -6,8 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { MizanAssistantAssessment } from './mizanAssistantAssessment';
+import type { MizanAssistantProposedEntry } from './mizanAssistantProposedEntry';
 
 export interface MizanAssistantChatOutput {
   reply: string;
   assessment: MizanAssistantAssessment | null;
+  proposedEntry?: MizanAssistantProposedEntry | null;
 }

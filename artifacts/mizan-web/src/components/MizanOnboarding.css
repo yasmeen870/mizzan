@@ -1,0 +1,301 @@
+.mizan-ob-page {
+  position: relative;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 28px 18px;
+  overflow: hidden;
+  background: radial-gradient(circle at 82% 14%, #3d5a40 0%, #2b422e 52%, #203323 100%);
+  color: #FAF7F0;
+  font-family: 'Tajawal', sans-serif;
+}
+
+.mizan-ob-bg-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  object-fit: cover;
+}
+
+.mizan-ob-brand {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 22px;
+  font-weight: 800;
+  color: #FAF7F0;
+}
+
+.mizan-ob-brand img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  filter: brightness(0) invert(0.96) sepia(0.08) saturate(0.5);
+}
+
+.mizan-ob-card {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 500px);
+  padding: 28px 28px 26px;
+  overflow: hidden;
+  border: 1px solid #faf7f024;
+  border-radius: 26px;
+  background: linear-gradient(145deg, #3D5A40 0%, #324c35 100%);
+  box-shadow: 0 26px 65px #111d1366, inset 0 1px 0 #faf7f01f;
+  animation: mizan-ob-in 0.28s cubic-bezier(0.2, 0.75, 0.3, 1) both;
+}
+
+.mizan-ob-card-art {
+  position: absolute;
+  inset: 0 0 auto 0;
+  width: 100%;
+  height: 160px;
+  pointer-events: none;
+}
+
+.mizan-ob-top {
+  position: relative;
+  z-index: 1;
+  margin-bottom: 24px;
+}
+
+.mizan-ob-progress-row {
+  display: grid;
+  gap: 10px;
+}
+
+.mizan-ob-step-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #e4c678;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.mizan-ob-step-label svg {
+  width: 14px;
+  height: 14px;
+}
+
+.mizan-ob-progress {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  height: 5px;
+}
+
+.mizan-ob-progress span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #faf7f026;
+  transition: background 0.22s ease;
+}
+
+.mizan-ob-progress span.active {
+  background: #C9A24B;
+}
+
+.mizan-ob-form {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 16px;
+}
+
+.mizan-ob-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid #c9a24b4a;
+  border-radius: 15px;
+  background: #c9a24b22;
+  color: #e8cb7e;
+}
+
+.mizan-ob-icon svg {
+  width: 21px;
+  height: 21px;
+}
+
+.mizan-ob-question {
+  margin: 0;
+  color: #FAF7F0;
+  font-size: 23px;
+  font-weight: 800;
+  line-height: 1.45;
+}
+
+.mizan-ob-field {
+  display: grid;
+  gap: 8px;
+}
+
+.mizan-ob-field input {
+  width: 100%;
+  min-height: 50px;
+  padding: 0 15px;
+  border: 1px solid #faf7f033;
+  border-radius: 14px;
+  background: #faf7f014;
+  color: #FAF7F0;
+  font: 600 16px 'Tajawal', sans-serif;
+  outline: none;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.mizan-ob-field input::placeholder {
+  color: #faf7f080;
+  font-weight: 400;
+}
+
+.mizan-ob-field input:focus {
+  border-color: #C9A24B;
+  background: #faf7f01f;
+  box-shadow: 0 0 0 3px #c9a24b2e;
+}
+
+.mizan-ob-input-suffix {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.mizan-ob-input-suffix input {
+  padding-left: 52px;
+}
+
+.mizan-ob-input-suffix span {
+  position: absolute;
+  left: 15px;
+  color: #e4c678;
+  font-size: 13px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.mizan-ob-hint {
+  margin: 0;
+  color: #faf7f0b8;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.mizan-ob-error {
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid #e099864d;
+  border-radius: 11px;
+  background: #b66f5b2e;
+  color: #ffd8ce;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.mizan-ob-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.mizan-ob-actions-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mizan-ob-back,
+.mizan-ob-skip,
+.mizan-ob-next {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 13px;
+  font: 700 13px 'Tajawal', sans-serif;
+  cursor: pointer;
+  transition: transform 0.16s ease, background 0.16s ease, opacity 0.16s ease;
+}
+
+.mizan-ob-back {
+  border: 1px solid #faf7f02e;
+  background: transparent;
+  color: #faf7f0d9;
+}
+
+.mizan-ob-back:hover:not(:disabled) {
+  background: #faf7f014;
+}
+
+.mizan-ob-skip {
+  border: 1px solid #faf7f02e;
+  background: #faf7f010;
+  color: #FAF7F0;
+}
+
+.mizan-ob-skip:hover:not(:disabled) {
+  background: #faf7f01f;
+}
+
+.mizan-ob-next {
+  border: 0;
+  background: #C9A24B;
+  color: #243827;
+  box-shadow: 0 8px 20px #14221647;
+}
+
+.mizan-ob-next:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: #d5af59;
+}
+
+.mizan-ob-back:disabled,
+.mizan-ob-skip:disabled,
+.mizan-ob-next:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.mizan-ob-back svg,
+.mizan-ob-next svg {
+  width: 16px;
+  height: 16px;
+}
+
+@keyframes mizan-ob-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 520px) {
+  .mizan-ob-card {
+    padding: 22px 19px 20px;
+    border-radius: 22px;
+  }
+  .mizan-ob-question {
+    font-size: 20px;
+  }
+  .mizan-ob-actions {
+    flex-wrap: wrap;
+  }
+}

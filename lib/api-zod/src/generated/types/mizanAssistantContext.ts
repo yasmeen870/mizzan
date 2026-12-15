@@ -9,6 +9,11 @@ import type { MizanAssistantCommitment } from './mizanAssistantCommitment';
 
 export interface MizanAssistantContext {
   /**
+     * @maxLength 80
+     * @nullable
+     */
+  displayName?: string | null;
+  /**
      * @minimum 0
      * @maximum 1000000
      * @nullable

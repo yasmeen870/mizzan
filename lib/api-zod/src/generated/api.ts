@@ -29,6 +29,8 @@ export const sendMizanAssistantMessageBodyHistoryItemContentMax = 1200;
 
 export const sendMizanAssistantMessageBodyHistoryMax = 12;
 
+export const sendMizanAssistantMessageBodyContextDisplayNameMax = 80;
+
 export const sendMizanAssistantMessageBodyContextSalaryMin = 0;
 export const sendMizanAssistantMessageBodyContextSalaryMax = 1000000;
 
@@ -60,6 +62,7 @@ export const SendMizanAssistantMessageBody = zod.object({
   "content": zod.string().min(sendMizanAssistantMessageBodyHistoryItemContentMin).max(sendMizanAssistantMessageBodyHistoryItemContentMax)
 })).max(sendMizanAssistantMessageBodyHistoryMax),
   "context": zod.object({
+  "displayName": zod.string().max(sendMizanAssistantMessageBodyContextDisplayNameMax).nullish(),
   "salary": zod.number().min(sendMizanAssistantMessageBodyContextSalaryMin).max(sendMizanAssistantMessageBodyContextSalaryMax).nullable(),
   "remaining": zod.number().nullable(),
   "commitmentsTotal": zod.number().min(sendMizanAssistantMessageBodyContextCommitmentsTotalMin).max(sendMizanAssistantMessageBodyContextCommitmentsTotalMax),
@@ -82,6 +85,18 @@ export const sendMizanAssistantMessageResponseAssessmentOneItemNameMax = 80;
 export const sendMizanAssistantMessageResponseAssessmentOneAmountMin = 0;
 export const sendMizanAssistantMessageResponseAssessmentOneAmountMax = 1000000;
 
+export const sendMizanAssistantMessageResponseProposedEntryOneNameMin = 1;
+export const sendMizanAssistantMessageResponseProposedEntryOneNameMax = 80;
+
+export const sendMizanAssistantMessageResponseProposedEntryOneAmountExclusiveMin = 0;
+export const sendMizanAssistantMessageResponseProposedEntryOneAmountMax = 1000000;
+
+export const sendMizanAssistantMessageResponseProposedEntryOneCategoryMax = 60;
+
+export const sendMizanAssistantMessageResponseProposedEntryOneDueDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const sendMizanAssistantMessageResponseProposedEntryOneRemainingInstallmentsMin = 1;
+export const sendMizanAssistantMessageResponseProposedEntryOneRemainingInstallmentsMax = 360;
+
 
 
 export const SendMizanAssistantMessageResponse = zod.object({
@@ -94,7 +109,18 @@ export const SendMizanAssistantMessageResponse = zod.object({
   "verdictLabel": zod.string(),
   "currentRemaining": zod.number(),
   "remainingAfter": zod.number()
-}),zod.null()])
+}),zod.null()]),
+  "proposedEntry": zod.union([zod.object({
+  "entryType": zod.enum(['commitment', 'expense']),
+  "name": zod.string().min(sendMizanAssistantMessageResponseProposedEntryOneNameMin).max(sendMizanAssistantMessageResponseProposedEntryOneNameMax),
+  "amount": zod.number().gt(sendMizanAssistantMessageResponseProposedEntryOneAmountExclusiveMin).max(sendMizanAssistantMessageResponseProposedEntryOneAmountMax),
+  "kind": zod.enum(['subscription', 'jamiyya', 'installment']),
+  "category": zod.string().max(sendMizanAssistantMessageResponseProposedEntryOneCategoryMax).nullish(),
+  "dueDate": zod.string().regex(sendMizanAssistantMessageResponseProposedEntryOneDueDateRegExp),
+  "frequency": zod.enum(['monthly', 'one-time']),
+  "remainingInstallments": zod.int().min(sendMizanAssistantMessageResponseProposedEntryOneRemainingInstallmentsMin).max(sendMizanAssistantMessageResponseProposedEntryOneRemainingInstallmentsMax).nullish(),
+  "alreadyPaid": zod.boolean().optional()
+}),zod.null()]).optional()
 })
 
 

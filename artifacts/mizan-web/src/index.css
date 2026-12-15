@@ -540,7 +540,17 @@
 .mizan-account-wrap { position:relative; }
 .mizan-account-menu { position:absolute;top:calc(100% + 8px);left:0;z-index:12;display:grid;gap:8px;min-width:154px;padding:12px;border:1px solid #3d5a401c;border-radius:14px;background:var(--cream);box-shadow:0 10px 28px #3d5a4022;color:var(--olive);font-size:11px; }
 .mizan-account-menu>span { overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700; }
-.mizan-account-menu button { min-height:34px;padding:0 10px;border:0;border-radius:9px;background:#7a9e7e20;color:var(--olive);text-align:right;font:600 11px 'Tajawal',sans-serif;cursor:pointer; }
+.mizan-account-menu button { display:flex;align-items:center;gap:7px;min-height:34px;padding:0 10px;border:0;border-radius:9px;background:#7a9e7e20;color:var(--olive);text-align:right;font:600 11px 'Tajawal',sans-serif;cursor:pointer; }
+.mizan-account-menu button:hover { background:#7a9e7e34; }
+.mizan-balance-foot { justify-content:space-between;flex-wrap:wrap;gap:12px; }
+.mizan-balance-foot-brand { display:inline-flex;align-items:center;gap:7px; }
+.mizan-hero-expense-btn { display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 16px;border:0;border-radius:12px;background:var(--gold);color:#243827;font:700 12px 'Tajawal',sans-serif;cursor:pointer;box-shadow:0 6px 16px #18291b33;transition:transform .16s ease,background .16s ease; }
+.mizan-hero-expense-btn:hover { transform:translateY(-1px);background:#d5af59; }
+.mizan-payment.paid { border-color:#7a9e7e47;background:#7a9e7e12; }
+.mizan-payment.paid .mizan-payment-icon { background:#7a9e7e2b;color:var(--olive); }
+.mizan-pay-toggle { margin-top:4px;padding:3px 9px;border:1px solid #3d5a402b;border-radius:999px;background:#fffdf8;color:var(--olive);font:700 10px 'Tajawal',sans-serif;cursor:pointer;transition:background .16s ease; }
+.mizan-pay-toggle:hover { background:#7a9e7e1f; }
+.mizan-pay-toggle.is-paid { border-color:#7a9e7e66;background:#7a9e7e26;color:var(--olive); }
 .mizan-account>span:first-child { display:grid;place-items:center;width:29px;height:29px;border-radius:50%;background:#7a9e7e2b;color:var(--olive);font-weight:800; }
 .mizan-account svg { width:17px;height:17px; }
 .mizan-account-label { white-space:nowrap; }

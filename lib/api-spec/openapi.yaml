@@ -102,6 +102,9 @@ components:
     MizanAssistantContext:
       type: object
       properties:
+        displayName:
+          type: [string, "null"]
+          maxLength: 80
         salary:
           type: [number, "null"]
           minimum: 0
@@ -196,6 +199,45 @@ components:
         - verdictLabel
         - currentRemaining
         - remainingAfter
+    MizanAssistantProposedEntry:
+      type: object
+      properties:
+        entryType:
+          type: string
+          enum: [commitment, expense]
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        amount:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 1000000
+        kind:
+          type: string
+          enum: [subscription, jamiyya, installment]
+        category:
+          type: [string, "null"]
+          maxLength: 60
+        dueDate:
+          type: string
+          pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+        frequency:
+          type: string
+          enum: [monthly, one-time]
+        remainingInstallments:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 360
+        alreadyPaid:
+          type: boolean
+      required:
+        - entryType
+        - name
+        - amount
+        - kind
+        - dueDate
+        - frequency
     MizanAssistantChatOutput:
       type: object
       properties:
@@ -204,6 +246,10 @@ components:
         assessment:
           anyOf:
             - $ref: "#/components/schemas/MizanAssistantAssessment"
+            - type: "null"
+        proposedEntry:
+          anyOf:
+            - $ref: "#/components/schemas/MizanAssistantProposedEntry"
             - type: "null"
       required: [reply, assessment]
 

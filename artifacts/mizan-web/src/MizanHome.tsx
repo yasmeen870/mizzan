@@ -1,25 +1,39 @@
 import { useMemo, useState } from 'react';
 import { useSendMizanAssistantMessage } from '@workspace/api-client-react';
-import { Bell, CalendarDays, Check, ChevronLeft, CircleHelp, CreditCard, HandCoins, LockKeyhole, LogIn, Plus, Scale, ShieldCheck, Sparkles, Wallet, X } from 'lucide-react';
+import { Bell, CalendarDays, Check, ChevronLeft, CircleHelp, CreditCard, HandCoins, LockKeyhole, LogIn, Plus, Scale, ShieldCheck, Sparkles, UserCog, Wallet, X } from 'lucide-react';
 import { MizanAuthDialog, type AuthMode } from './components/MizanAuthDialog';
-import MizanAiAssistant, { type MizanAiContext, type MizanAiMessage } from './components/MizanAiAssistant';
+import MizanAiAssistant, { type MizanAiContext, type MizanAiMessage, type MizanAiProposedEntry } from './components/MizanAiAssistant';
+import { MizanOnboarding, type OnboardingPayload } from './components/MizanOnboarding';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { zod4Resolver } from '@/lib/zod-resolver';
 
 export type Commitment = {
   id: string; name: string; kind: 'subscription' | 'jamiyya' | 'installment'; amount: number;
-  dueDate: string; frequency: 'monthly' | 'one-time'; isSample?: boolean;
+  dueDate: string; frequency: 'monthly' | 'one-time'; remainingInstallments?: number | null;
+  category?: string | null; isPaid?: boolean; isSample?: boolean;
+};
+export type CommitmentPayment = {
+  id: string; commitmentId: string; dueDate: string; amount: number;
+  status: 'unpaid' | 'paid'; paidAt: string | null; expenseId: string | null;
 };
 export type Expense = {
   id: string; name: string; amount: number; spentAt: string; category: string | null;
   commitmentId: string | null; isSample?: boolean;
 };
-export type Profile = { username: string; salary: number | null; isSample?: boolean };
+export type Profile = {
+  username: string;
+  displayName?: string | null;
+  email?: string | null;
+  salary: number | null;
+  salaryDay?: number | null;
+  isSample?: boolean;
+};
+export type ProfileUpdate = OnboardingPayload;
 export type Jamiyya = {
   title: string; phaseLabel: string; turnNumber: number; payoutAmount: number;
   contributionAmount: number; nextPaymentDate: string; completedPayments: number; totalPayments: number; isSample?: boolean;
@@ -34,8 +48,12 @@ export type MizanHomeProps = {
   onOpenAuth: (mode: AuthMode) => void;
   onSignOut: () => void;
   onSaveSalary: (salary: number) => void;
-  onAddCommitment: (commitment: Omit<Commitment, 'id'>) => void;
-  onAddExpense: (expense: Omit<Expense, 'id'>) => void;
+  onCompleteOnboarding?: (payload: ProfileUpdate) => Promise<boolean>;
+  onUpdateProfile?: (payload: ProfileUpdate) => Promise<boolean>;
+  profileSaving?: boolean;
+  onAddCommitment: (commitment: Omit<Commitment, 'id'>) => Promise<boolean> | void;
+  onAddExpense: (expense: Omit<Expense, 'id'>) => Promise<boolean> | void;
+  onToggleCommitmentPaid?: (commitment: Commitment) => Promise<boolean> | void;
   onSaveJamiyyaSummary: (summary: Jamiyya) => void;
   onRequestJamiyyaAccess: () => void;
   onAuthSubmit?: (mode: AuthMode, username: string, password: string) => Promise<boolean>;
@@ -45,7 +63,11 @@ export type MizanHomeProps = {
   previousMonthExpenses?: number;
 };
 
-type ModalKind = 'salary' | 'commitment' | 'expense' | 'jamiyya' | null;
+type ModalKind = 'salary' | 'commitment' | 'expense' | 'jamiyya' | 'account' | null;
+function timeGreeting() {
+  const hour = new Date().getHours();
+  return hour >= 4 && hour < 12 ? 'صباح الخير' : 'مساء الخير';
+}
 const money = (n: number) => new Intl.NumberFormat('ar-KW', { maximumFractionDigits: 2 }).format(n);
 const dateText = (date: string) => date ? new Intl.DateTimeFormat('ar-KW', { day: 'numeric', month: 'short' }).format(new Date(`${date}T00:00:00`)) : '—';
 const addDays = (days: number) => {
@@ -54,6 +76,12 @@ const addDays = (days: number) => {
   return date.toISOString().slice(0, 10);
 };
 const salarySchema = z.object({ amount: z.coerce.number().positive('أدخلي مبلغاً صحيحاً') });
+const accountSchema = z.object({
+  displayName: z.string().trim().min(2, 'اكتب اسماً من حرفين على الأقل').max(40, 'الاسم طويل جداً'),
+  email: z.string().trim().refine((v) => v === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), 'أدخل بريداً إلكترونياً صحيحاً'),
+  salary: z.coerce.number().positive('أدخل راتباً صحيحاً أكبر من صفر'),
+  salaryDay: z.coerce.number().int('أدخل رقماً صحيحاً').min(1, 'اليوم يجب أن يكون بين ١ و ٣١').max(31, 'اليوم يجب أن يكون بين ١ و ٣١'),
+});
 const commitmentSchema = z.object({
   name: z.string().min(2, 'اكتبي اسم الالتزام'), amount: z.coerce.number().positive('أدخلي مبلغاً صحيحاً'),
   dueDate: z.string().min(1, 'اختاري موعد الدفع'), kind: z.enum(['subscription', 'jamiyya', 'installment']),
@@ -108,7 +136,8 @@ function BrandMark({ className = '' }: { className?: string }) {
 export function MizanHome(props: MizanHomeProps) {
   const {
     mode, loading, profile, commitments, expenses, jamiyya,
-    onOpenAuth, onSignOut, onSaveSalary, onAddCommitment, onAddExpense,
+    onOpenAuth, onSignOut, onSaveSalary, onCompleteOnboarding, onUpdateProfile, profileSaving = false,
+    onAddCommitment, onAddExpense, onToggleCommitmentPaid,
     onSaveJamiyyaSummary, onRequestJamiyyaAccess, onAuthSubmit, onGoogleSignIn,
     authPending = false, authError = null, previousMonthExpenses: suppliedPreviousMonthExpenses,
   } = props;
@@ -137,12 +166,15 @@ export function MizanHome(props: MizanHomeProps) {
   const previousMonthExpenses = suppliedPreviousMonthExpenses ?? (mode === 'guest' ? 210 : 0);
   const changePercent = previousMonthExpenses ? Math.round(((previousMonthExpenses - expensesTotal) / previousMonthExpenses) * 100) : 0;
   const dateMonth = new Intl.DateTimeFormat('ar-KW', { month: 'long', year: 'numeric' }).format(new Date());
-  const needsSalarySetup = mode === 'authenticated' && !loading && Boolean(profile) && profile?.salary == null;
+  const displayName = (profile?.displayName?.trim() || profile?.username?.trim() || '');
+  const hasSalary = profile?.salary != null && profile.salary > 0;
+  const needsSalarySetup = mode === 'authenticated' && !loading && Boolean(profile) && !hasSalary;
   const sortedPayments = useMemo(() => commitments
     .slice().sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 5), [commitments]);
   const assistantContext: MizanAiContext = {
-    salary: profile?.salary ?? null,
-    remaining: profile?.salary == null ? null : remaining,
+    displayName: displayName || null,
+    salary: hasSalary ? profile!.salary : null,
+    remaining: hasSalary ? remaining : null,
     commitmentsTotal,
     expensesTotal,
     linkedPaidAmount,
@@ -167,10 +199,19 @@ export function MizanHome(props: MizanHomeProps) {
     ? Math.round((jamiyya.completedPayments / Math.max(jamiyya.totalPayments, 1)) * jamiyyaProgressSegments)
     : 0;
 
-  const salaryForm = useForm<z.infer<typeof salarySchema>>({ resolver: zodResolver(salarySchema), defaultValues: { amount: profile?.salary ?? 0 } });
-  const commitmentForm = useForm<z.infer<typeof commitmentSchema>>({ resolver: zodResolver(commitmentSchema), defaultValues: { name: '', amount: 0, dueDate: today, kind: 'subscription', frequency: 'monthly' } });
-  const expenseForm = useForm<z.infer<typeof expenseSchema>>({ resolver: zodResolver(expenseSchema), defaultValues: { name: '', amount: 0, spentAt: today, category: '', commitmentId: 'none' } });
-  const jamiyyaForm = useForm<z.infer<typeof jamiyyaSchema>>({ resolver: zodResolver(jamiyyaSchema), defaultValues: {
+  const salaryForm = useForm<z.infer<typeof salarySchema>>({ resolver: zod4Resolver(salarySchema), defaultValues: { amount: profile?.salary ?? 0 } });
+  const accountForm = useForm<z.infer<typeof accountSchema>>({
+    resolver: zod4Resolver(accountSchema),
+    defaultValues: {
+      displayName: profile?.displayName ?? profile?.username ?? '',
+      email: profile?.email ?? '',
+      salary: profile?.salary ?? 0,
+      salaryDay: profile?.salaryDay ?? 25,
+    },
+  });
+  const commitmentForm = useForm<z.infer<typeof commitmentSchema>>({ resolver: zod4Resolver(commitmentSchema), defaultValues: { name: '', amount: 0, dueDate: today, kind: 'subscription', frequency: 'monthly' } });
+  const expenseForm = useForm<z.infer<typeof expenseSchema>>({ resolver: zod4Resolver(expenseSchema), defaultValues: { name: '', amount: 0, spentAt: today, category: '', commitmentId: 'none' } });
+  const jamiyyaForm = useForm<z.infer<typeof jamiyyaSchema>>({ resolver: zod4Resolver(jamiyyaSchema), defaultValues: {
     title: jamiyya?.title ?? '', phaseLabel: jamiyya?.phaseLabel ?? '', turnNumber: jamiyya?.turnNumber ?? 1,
     payoutAmount: jamiyya?.payoutAmount ?? 0, contributionAmount: jamiyya?.contributionAmount ?? 0,
     nextPaymentDate: jamiyya?.nextPaymentDate ?? today, completedPayments: jamiyya?.completedPayments ?? 0,
@@ -198,6 +239,18 @@ export function MizanHome(props: MizanHomeProps) {
               amount: response.assessment.amount,
               remainingAfter: response.assessment.remainingAfter,
             } : undefined,
+            proposedEntry: response.proposedEntry ? {
+              entryType: response.proposedEntry.entryType,
+              name: response.proposedEntry.name,
+              amount: response.proposedEntry.amount,
+              kind: response.proposedEntry.kind,
+              category: response.proposedEntry.category ?? null,
+              dueDate: response.proposedEntry.dueDate,
+              frequency: response.proposedEntry.frequency,
+              remainingInstallments: response.proposedEntry.remainingInstallments ?? null,
+              alreadyPaid: response.proposedEntry.alreadyPaid ?? false,
+            } : undefined,
+            proposalStatus: response.proposedEntry ? 'pending' : undefined,
           }]);
         },
         onError: (error) => {
@@ -207,13 +260,93 @@ export function MizanHome(props: MizanHomeProps) {
       },
     );
   };
+  const confirmAssistantProposal = async (messageId: string, entry: MizanAiProposedEntry): Promise<boolean> => {
+    const existingMatch = commitments.find(
+      (item) => !item.isSample && item.name.trim().toLowerCase() === entry.name.trim().toLowerCase(),
+    );
+
+    let saved = false;
+    if (entry.alreadyPaid && existingMatch && onToggleCommitmentPaid) {
+      if (!existingMatch.isPaid) {
+        const res = await onToggleCommitmentPaid(existingMatch);
+        saved = res !== false;
+      } else {
+        saved = true;
+      }
+    } else if (entry.entryType === 'commitment') {
+      const res = await onAddCommitment({
+        name: entry.name,
+        kind: entry.kind,
+        amount: entry.amount,
+        dueDate: entry.dueDate,
+        frequency: entry.frequency,
+        remainingInstallments: entry.remainingInstallments ?? null,
+        category: entry.category ?? null,
+        isPaid: Boolean(entry.alreadyPaid),
+        isSample: false,
+      });
+      saved = res !== false;
+    } else {
+      const res = await onAddExpense({
+        name: entry.name,
+        amount: entry.amount,
+        spentAt: entry.dueDate,
+        category: entry.category ?? null,
+        commitmentId: existingMatch ? existingMatch.id : null,
+        isSample: false,
+      });
+      saved = res !== false;
+    }
+
+    if (saved) {
+      setAssistantMessages((current) =>
+        current.map((msg) =>
+          msg.id === messageId
+            ? { ...msg, proposalStatus: 'saved', savedAs: entry.entryType }
+            : msg,
+        ),
+      );
+    }
+    return saved;
+  };
+
+  const cancelAssistantProposal = (messageId: string) => {
+    setAssistantMessages((current) =>
+      current.map((msg) =>
+        msg.id === messageId
+          ? { ...msg, proposalStatus: 'cancelled' }
+          : msg,
+      ),
+    );
+  };
+
   const closeModal = () => {
     setModal(null);
     salaryForm.reset({ amount: profile?.salary ?? 0 });
     commitmentForm.reset({ name: '', amount: 0, dueDate: today, kind: 'subscription', frequency: 'monthly' });
     expenseForm.reset({ name: '', amount: 0, spentAt: today, category: '', commitmentId: 'none' });
   };
+  const openAccountModal = () => {
+    setShowAccountMenu(false);
+    accountForm.reset({
+      displayName: profile?.displayName ?? profile?.username ?? '',
+      email: profile?.email ?? '',
+      salary: profile?.salary ?? 0,
+      salaryDay: profile?.salaryDay ?? 25,
+    });
+    setModal('account');
+  };
   const signedAction = (action: () => void) => mode === 'guest' ? auth('login') : action();
+
+  if (needsSalarySetup && onCompleteOnboarding) {
+    return (
+      <MizanOnboarding
+        initialName={profile?.displayName ?? ''}
+        pending={profileSaving}
+        onComplete={onCompleteOnboarding}
+      />
+    );
+  }
 
   return <main className={`mizan${assistantOpen ? ' mizan-assistant-open' : ''}`} dir="rtl" lang="ar">
     <div className="mizan-shell">
@@ -223,8 +356,8 @@ export function MizanHome(props: MizanHomeProps) {
           <div className="mizan-tools" aria-label="أدوات الحساب">
             <button className="mizan-iconbtn" type="button" aria-label="التنبيهات القادمة" onClick={() => document.getElementById('mizan-upcoming-title')?.scrollIntoView({ behavior: 'smooth' })} data-testid="button-upcoming"><Bell /><i className="mizan-dot" /></button>
             {mode === 'authenticated' ? <div className="mizan-account-wrap">
-              <button className="mizan-account" type="button" onClick={() => setShowAccountMenu((open) => !open)} aria-expanded={showAccountMenu} data-testid="button-account-menu"><span>{profile?.username?.slice(0, 1) ?? 'م'}</span><span className="mizan-account-label">{profile?.username ?? 'حسابي'}</span></button>
-              {showAccountMenu && <div className="mizan-account-menu"><span>{profile?.username ?? 'حسابي'}</span><button type="button" onClick={() => { setShowAccountMenu(false); onSignOut(); }} data-testid="button-sign-out">تسجيل الخروج</button></div>}
+              <button className="mizan-account" type="button" onClick={() => setShowAccountMenu((open) => !open)} aria-expanded={showAccountMenu} data-testid="button-account-menu"><span>{(displayName || 'م').slice(0, 1)}</span><span className="mizan-account-label">{displayName || 'حسابي'}</span></button>
+              {showAccountMenu && <div className="mizan-account-menu"><span>{displayName || 'حسابي'}</span><button type="button" onClick={openAccountModal} data-testid="button-open-account"><UserCog size={14} /> حسابي</button><button type="button" onClick={() => { setShowAccountMenu(false); onSignOut(); }} data-testid="button-sign-out">تسجيل الخروج</button></div>}
             </div> :
               <button className="mizan-account" type="button" onClick={() => auth('login')} data-testid="button-open-login"><LogIn /><span className="mizan-account-label">دخول</span></button>}
           </div>
@@ -236,19 +369,24 @@ export function MizanHome(props: MizanHomeProps) {
         </nav>
       </div>
       <section className="mizan-greeting" aria-labelledby="greeting-title">
-        <h1 id="greeting-title">أهلاً {profile?.username || 'فيك'}</h1>
+        <h1 id="greeting-title" data-testid="text-greeting">{displayName ? `${timeGreeting()} ${displayName}` : timeGreeting()}</h1>
         <p>نظرة هادئة وواضحة على أموالك هذا الشهر.</p>
       </section>
 
       <section className="mizan-balance" aria-label="المتبقي هذا الشهر">
         <span className="mizan-period">{dateMonth}</span>
         <div className="mizan-eyebrow">المتبقي هذا الشهر</div>
-        <div className="mizan-amount" data-testid="text-remaining-balance">{profile?.salary == null ? money(0) : money(remaining)}<small>د.ك</small></div>
-        <div className="mizan-balance-note">{profile?.salary == null ? 'ابدئي براتبك، وميزان يوضح لك الصورة خطوة بخطوة.' : 'هذا المتبقي بعد خصم التزاماتك ومصاريفك المسجّلة.'}</div>
-        <button type="button" className="mizan-salary-link" onClick={() => { salaryForm.reset({ amount: profile?.salary ?? 0 }); setModal('salary'); }} data-testid="button-edit-salary">
-          {profile?.salary == null ? <><Plus size={15} /> أضيفي راتبك</> : <>الراتب الشهري · {money(profile.salary)} د.ك <ChevronLeft size={14} /></>}
+        <div className="mizan-amount" data-testid="text-remaining-balance">{!hasSalary ? money(0) : money(remaining)}<small>د.ك</small></div>
+        <div className="mizan-balance-note">{!hasSalary ? 'ابدئي براتبك، وميزان يوضح لك الصورة خطوة بخطوة.' : 'هذا المتبقي بعد خصم التزاماتك ومصاريفك المسجّلة.'}</div>
+        <button type="button" className="mizan-salary-link" onClick={() => { salaryForm.reset({ amount: hasSalary ? (profile?.salary ?? 0) : 0 }); setModal('salary'); }} data-testid="button-edit-salary">
+          {!hasSalary ? <><Plus size={15} /> أضيفي راتبك</> : <>الراتب الشهري · {money(profile!.salary!)} د.ك <ChevronLeft size={14} /></>}
         </button>
-        <div className="mizan-balance-foot"><BrandMark /><span>خطوة بخطوة، نظّمي أموالك بثقة</span></div>
+        <div className="mizan-balance-foot">
+          <div className="mizan-balance-foot-brand"><BrandMark /><span>خطوة بخطوة، نظّمي أموالك بثقة</span></div>
+          <button type="button" className="mizan-hero-expense-btn" onClick={() => setModal('expense')} data-testid="button-hero-add-expense">
+            <Wallet size={15} /> سجّلي مصروفك
+          </button>
+        </div>
       </section>
 
       <section className="mizan-ai-teaser" aria-labelledby="mizan-ai-teaser-title" data-testid="section-ai-purchase">
@@ -316,10 +454,31 @@ export function MizanHome(props: MizanHomeProps) {
             <div className="mizan-section-head"><h2 id="mizan-upcoming-title">الدفعات القادمة</h2><span className="mizan-viewall">مرتبة حسب الموعد</span></div>
             {sortedPayments.length ? <div className="mizan-payment-list">{sortedPayments.map((item) => {
               const days = Math.ceil((new Date(`${item.dueDate}T00:00:00`).getTime() - new Date(`${today}T00:00:00`).getTime()) / 86_400_000);
-              const urgency = days < 0 ? 'late' : days === 0 ? 'today' : days <= 3 ? 'soon' : '';
+              const urgency = item.isPaid ? 'paid' : days < 0 ? 'late' : days === 0 ? 'today' : days <= 3 ? 'soon' : '';
               return <article className={`mizan-payment${urgency ? ` ${urgency}` : ''}`} key={item.id} data-testid={`payment-${item.id}`}>
-                <div className="mizan-payment-icon"><CalendarDays /></div><div className="mizan-payment-main"><strong>{item.name}{item.isSample && <small className="mizan-sample-tag">عينة</small>}</strong><span>{dateText(item.dueDate)} · {days < 0 ? `متأخرة ${Math.abs(days)} يوم` : days === 0 ? 'مستحقة اليوم' : `متبقي ${days} يوم`}</span></div>
-                <div className="mizan-payment-end"><strong className="mizan-payment-amount">{money(item.amount)} د.ك</strong><span className="mizan-status">{item.frequency === 'monthly' ? 'شهري' : 'مرة واحدة'}</span></div>
+                <div className="mizan-payment-icon">{item.isPaid ? <Check /> : <CalendarDays />}</div>
+                <div className="mizan-payment-main">
+                  <strong>{item.name}{item.isSample && <small className="mizan-sample-tag">عينة</small>}</strong>
+                  <span>
+                    {dateText(item.dueDate)} · {item.isPaid ? 'مدفوع' : days < 0 ? `متأخرة ${Math.abs(days)} يوم` : days === 0 ? 'مستحقة اليوم' : `متبقي ${days} يوم`}
+                    {item.remainingInstallments != null && ` · باقي ${item.remainingInstallments} قسط`}
+                  </span>
+                </div>
+                <div className="mizan-payment-end">
+                  <strong className="mizan-payment-amount">{money(item.amount)} د.ك</strong>
+                  {!item.isSample && onToggleCommitmentPaid ? (
+                    <button
+                      type="button"
+                      className={`mizan-pay-toggle${item.isPaid ? ' is-paid' : ''}`}
+                      onClick={() => void onToggleCommitmentPaid(item)}
+                      data-testid={`button-toggle-paid-${item.id}`}
+                    >
+                      {item.isPaid ? 'مدفوع ✓' : 'تم الدفع'}
+                    </button>
+                  ) : (
+                    <span className="mizan-status">{item.frequency === 'monthly' ? 'شهري' : 'مرة واحدة'}</span>
+                  )}
+                </div>
               </article>;
             })}</div> : <div className="mizan-empty"><CalendarDays /><strong>ما عندك دفعات قريبة</strong><span>أضيفي التزاماتك عشان نرتّب مواعيدها هنا.</span></div>}
             <div className="mizan-footnote"><ShieldCheck /><span>قراراتك المالية، على راحتك</span></div>
@@ -369,6 +528,15 @@ export function MizanHome(props: MizanHomeProps) {
           <FormField control={jamiyyaForm.control} name="nextPaymentDate" render={({ field }) => <FormItem><FormLabel>موعد الدفعة القادمة</FormLabel><FormControl><Input {...field} type="date" data-testid="input-jamiyya-date" /></FormControl><FormMessage /></FormItem>} />
           <div className="mizan-form-row"><FormField control={jamiyyaForm.control} name="completedPayments" render={({ field }) => <FormItem><FormLabel>دفعات مكتملة</FormLabel><FormControl><Input {...field} type="number" min="0" data-testid="input-jamiyya-completed" /></FormControl><FormMessage /></FormItem>} /><FormField control={jamiyyaForm.control} name="totalPayments" render={({ field }) => <FormItem><FormLabel>إجمالي الدفعات</FormLabel><FormControl><Input {...field} type="number" min="1" data-testid="input-jamiyya-total" /></FormControl><FormMessage /></FormItem>} /></div><FormActions close={closeModal} submit="حفظ الملخص" />
         </form></Form></>}
+        {modal === 'account' && <><h2 id="mizan-dialog-title">حسابي</h2><p>عدّلي بياناتك الشخصية وتفاصيل الراتب في أي وقت.</p><Form {...accountForm}><form onSubmit={accountForm.handleSubmit(async (values) => { const ok = await onUpdateProfile?.({ displayName: values.displayName, email: values.email.trim() || null, salary: values.salary, salaryDay: values.salaryDay }); if (ok) closeModal(); })} className="mizan-form">
+          <FormField control={accountForm.control} name="displayName" render={({ field }) => <FormItem><FormLabel>الاسم المفضل</FormLabel><FormControl><Input {...field} placeholder="مثال: محمد أو سارة" data-testid="input-account-name" /></FormControl><FormMessage /></FormItem>} />
+          <FormField control={accountForm.control} name="email" render={({ field }) => <FormItem><FormLabel>الإيميل <span className="mizan-optional">(اختياري — لتذكيرك بالمواعيد)</span></FormLabel><FormControl><Input {...field} type="email" dir="ltr" placeholder="name@example.com" data-testid="input-account-email" /></FormControl><FormMessage /></FormItem>} />
+          <div className="mizan-form-row">
+            <FormField control={accountForm.control} name="salary" render={({ field }) => <FormItem><FormLabel>الراتب الشهري · د.ك</FormLabel><FormControl><Input {...field} type="number" min="0.01" step="0.01" inputMode="decimal" data-testid="input-account-salary" /></FormControl><FormMessage /></FormItem>} />
+            <FormField control={accountForm.control} name="salaryDay" render={({ field }) => <FormItem><FormLabel>يوم نزول الراتب</FormLabel><FormControl><Input {...field} type="number" min="1" max="31" step="1" inputMode="numeric" data-testid="input-account-salary-day" /></FormControl><FormMessage /></FormItem>} />
+          </div>
+          <FormActions close={closeModal} submit={profileSaving ? 'جارٍ الحفظ...' : 'حفظ التعديلات'} />
+        </form></Form></>}
       </section>
     </div>}
     {details && <div className="mizan-dialog-backdrop" onClick={() => setDetails(null)}><section className="mizan-dialog" role="dialog" aria-modal="true" aria-labelledby="mizan-details-title" onClick={(event) => event.stopPropagation()} data-testid="dialog-details">
@@ -385,6 +553,8 @@ export function MizanHome(props: MizanHomeProps) {
       error={assistantError}
       context={assistantContext}
       onSend={sendAssistantMessage}
+      onConfirmProposal={confirmAssistantProposal}
+      onCancelProposal={cancelAssistantProposal}
     />
   </main>;
 }

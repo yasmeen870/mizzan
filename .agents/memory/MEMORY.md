@@ -1,0 +1,1 @@
+- [Mizan Supabase project & Zod v4](mizan-supabase-and-zod4.md) — Mizan's Secrets point to a dedicated Supabase project using `public.profiles(id)`; use `zod4Resolver` instead of `@hookform/resolvers/zod`.
