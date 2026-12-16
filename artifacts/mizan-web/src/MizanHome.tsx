@@ -5,6 +5,7 @@ import { Bell, CalendarDays, Check, ChevronLeft, CircleHelp, CreditCard, HandCoi
 import { MizanAuthDialog, type AuthMode } from './components/MizanAuthDialog';
 import MizanAiAssistant, { type MizanAiContext, type MizanAiMessage, type MizanAiProposedEntry } from './components/MizanAiAssistant';
 import { MizanOnboarding, type OnboardingPayload } from './components/MizanOnboarding';
+import { useMizanTypewriter } from './components/useMizanTypewriter';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
@@ -161,9 +162,11 @@ export function MizanHome(props: MizanHomeProps) {
   const [modal, setModal] = useState<ModalKind>(null);
   const [authMode, setAuthMode] = useState<AuthMode | null>(null);
   const [assistantOpen, setAssistantOpen] = useState(false);
+  const [teaserPromptFocused, setTeaserPromptFocused] = useState(false);
   const [assistantMessages, setAssistantMessages] = useState<MizanAiMessage[]>([]);
   const [assistantError, setAssistantError] = useState<string | null>(null);
   const assistantMutation = useSendMizanAssistantMessage();
+  const { text: teaserPrompt, reducedMotion: teaserReducedMotion } = useMizanTypewriter(!assistantOpen && !teaserPromptFocused);
   const [details, setDetails] = useState<'commitments' | 'expenses' | null>(null);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
   const [formSaving, setFormSaving] = useState(false);
@@ -425,8 +428,20 @@ export function MizanHome(props: MizanHomeProps) {
             <p>اسأل عن شراء جديد أو التزاماتك ومصاريفك، واكتب بالطريقة واللهجة اللي تريحك.</p>
           </div>
         </div>
-        <button type="button" className="mizan-ai-teaser-button" onClick={openAssistant} data-testid="button-open-ai-purchase">
-          <CircleHelp /> اسأل المستشار <ChevronLeft />
+        <button
+          type="button"
+          className="mizan-ai-teaser-button"
+          onClick={openAssistant}
+          onFocus={() => setTeaserPromptFocused(true)}
+          onBlur={() => setTeaserPromptFocused(false)}
+          aria-label="اسأل المستشار الذكي"
+          data-testid="button-open-ai-purchase"
+        >
+          <CircleHelp />
+          <span className="mizan-ai-teaser-prompt" aria-hidden="true">
+            {teaserPrompt}<span className={`mizan-ai-caret${teaserReducedMotion ? ' is-static' : ''}`}>|</span>
+          </span>
+          <ChevronLeft />
         </button>
       </section>
 

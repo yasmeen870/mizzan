@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { ArrowUp, Check, CircleHelp, LoaderCircle, MessageCircle, Pencil, ShieldCheck, Sparkles, X } from 'lucide-react';
 import './MizanAiAssistant.css';
+import { useMizanTypewriter } from './useMizanTypewriter';
 
 export type MizanAiProposedEntry = {
   entryType: 'commitment' | 'expense';
@@ -79,10 +80,12 @@ export function MizanAiAssistant({
   onCancelProposal,
 }: MizanAiAssistantProps) {
   const [value, setValue] = useState('');
+  const [inputFocused, setInputFocused] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
   const wasOpenRef = useRef(open);
+  const { text: composerPrompt, reducedMotion } = useMizanTypewriter(open && !inputFocused && value.length === 0);
 
   useEffect(() => {
     if (open) {
@@ -272,21 +275,29 @@ export function MizanAiAssistant({
                 <strong>{context.remaining == null ? 'غير محدد' : `${money(context.remaining)} د.ك`}</strong>
               </div>
               <form className="mizan-ai-composer" onSubmit={handleSubmit} data-testid="form-ai-message">
-                <textarea
-                  ref={inputRef}
-                  value={value}
-                  rows={1}
-                  maxLength={1200}
-                  placeholder="اكتب سؤالك باللهجة اللي تريحك..."
-                  aria-label="رسالتك للمستشار الذكي"
-                  onChange={(event) => {
-                    setValue(event.target.value);
-                    event.target.style.height = 'auto';
-                    event.target.style.height = `${Math.min(event.target.scrollHeight, 120)}px`;
-                  }}
-                  onKeyDown={handleKeyDown}
-                  data-testid="input-ai-message"
-                />
+                <div className="mizan-ai-composer-field">
+                  <textarea
+                    ref={inputRef}
+                    value={value}
+                    rows={1}
+                    maxLength={1200}
+                    aria-label="اسأل المستشار الذكي"
+                    onFocus={() => setInputFocused(true)}
+                    onBlur={() => setInputFocused(false)}
+                    onChange={(event) => {
+                      setValue(event.target.value);
+                      event.target.style.height = 'auto';
+                      event.target.style.height = `${Math.min(event.target.scrollHeight, 120)}px`;
+                    }}
+                    onKeyDown={handleKeyDown}
+                    data-testid="input-ai-message"
+                  />
+                  {!value && !inputFocused && composerPrompt && (
+                    <span className="mizan-ai-composer-prompt" aria-hidden="true">
+                      {composerPrompt}<span className={`mizan-ai-caret${reducedMotion ? ' is-static' : ''}`}>|</span>
+                    </span>
+                  )}
+                </div>
                 <button
                   className="mizan-ai-send"
                   type="submit"

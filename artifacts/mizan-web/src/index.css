@@ -709,10 +709,14 @@
 .mizan-ai-teaser-copy .mizan-kicker { color: #8c6d2d; }
 .mizan-ai-teaser-copy h2 { margin: 1px 0 2px; color: var(--olive); font-size: 19px; font-weight: 800; }
 .mizan-ai-teaser-copy p { margin: 0; color: #3d5a40a8; font-size: 11px; line-height: 1.65; }
-.mizan-ai-teaser-button { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 42px; padding: 0 13px; border: 0; border-radius: 12px; background: var(--gold); color: var(--olive); box-shadow: 0 5px 12px #9d772a20; font: 700 12px 'Tajawal',sans-serif; cursor: pointer; transition: transform .18s ease,background .18s ease; }
-.mizan-ai-teaser-button:hover { transform: translateY(-1px); background: #d1ab5c; }
-.mizan-ai-teaser-button svg { width: 16px; height: 16px; }
+.mizan-ai-teaser-button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; padding: 0 13px; border: 1px solid #3d5a402b; border-radius: 12px; background: #fffdf8; color: #3d5a407d; box-shadow: inset 0 1px 2px #3d5a400d,0 4px 12px #3d5a400b; font: 500 12px 'Tajawal',sans-serif; text-align: right; cursor: pointer; transition: transform .18s ease,border-color .18s ease,box-shadow .18s ease; }
+.mizan-ai-teaser-button:hover { transform: translateY(-1px); border-color: #7a9e7e7a; box-shadow: inset 0 1px 2px #3d5a400d,0 7px 16px #3d5a4014; }
+.mizan-ai-teaser-button svg { flex:none;width: 16px; height: 16px;color:var(--sage); }
 .mizan-ai-teaser-button svg:last-child { width: 14px; height: 14px; }
+.mizan-ai-teaser-prompt { flex:1;min-width:0;overflow:hidden;color:#3d5a4085;text-overflow:clip;white-space:nowrap; }
+.mizan-ai-caret { display:inline-block;margin-inline-start:2px;color:inherit;animation:mizan-ai-caret-blink 1s steps(2,start) infinite; }
+.mizan-ai-caret.is-static { animation:none;opacity:.8; }
+@keyframes mizan-ai-caret-blink { to { visibility:hidden; } }
 @media(max-width:860px) { .mizan-ai-teaser { grid-template-columns: 1fr; gap: 14px; } }
 @media(max-width:560px) { .mizan-ai-teaser { gap: 13px; margin: 14px 0 20px; padding: 15px; border-radius: 17px; } .mizan-ai-teaser-copy { align-items: flex-start; gap: 10px; } .mizan-ai-teaser-mark { flex-basis: 38px; width: 38px; height: 38px; border-radius: 12px; } .mizan-ai-teaser-mark svg { width: 18px; height: 18px; } .mizan-ai-teaser-copy h2 { font-size: 16px; } .mizan-ai-teaser-copy p { font-size: 10px; } .mizan-ai-teaser-button { min-height: 40px; } }
-@media(prefers-reduced-motion:reduce) { .mizan-ai-teaser-button { transition:none; } }
+@media(prefers-reduced-motion:reduce) { .mizan-ai-teaser-button { transition:none; }.mizan-ai-caret { animation:none; } }
