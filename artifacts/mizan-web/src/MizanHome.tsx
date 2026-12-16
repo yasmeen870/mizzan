@@ -270,7 +270,7 @@ export function MizanHome(props: MizanHomeProps) {
         <nav className="mizan-nav-capsule" aria-label="التنقل الرئيسي">
           <a href="#greeting-title" aria-current="page" data-testid="link-home">الرئيسية</a>
           <Link href="/commitments" data-testid="link-commitments">التزاماتي</Link>
-          <a href="#mizan-upcoming-title" data-testid="link-payments">الجمعية</a>
+           <Link href="/jamiyya" data-testid="link-jamiyya">الجمعية</Link>
         </nav>
       </div>
       <section className="mizan-greeting" aria-labelledby="greeting-title">
@@ -414,7 +414,7 @@ export function MizanHome(props: MizanHomeProps) {
           </section>
         </div>
         <section className="mizan-jamiyya" aria-labelledby="mizan-jamiyya-title" data-testid="section-jamiyya">
-          <div className="mizan-jamiyya-intro"><span className="mizan-jamiyya-symbol"><HandCoins /></span><div><div className="mizan-kicker">التزام جماعي</div><h2 id="mizan-jamiyya-title">الجمعية</h2><p>تابعي دورك ومواعيد مساهمتك بسهولة.</p></div></div>
+           <div className="mizan-jamiyya-intro"><span className="mizan-jamiyya-symbol"><HandCoins /></span><div><div className="mizan-kicker">التزام جماعي</div><h2 id="mizan-jamiyya-title">الجمعية</h2><p>تابعي دورك ومواعيد مساهمتك بسهولة.</p></div><Link href="/jamiyya" className="mizan-jamiyya-edit" data-testid="link-manage-jamiyyas">إدارة جمعياتي <ChevronLeft /></Link></div>
           {jamiyya ? <div className="mizan-jamiyya-content">
             <div className="mizan-jamiyya-title-row"><div><h3>{jamiyya.title}</h3><span>{jamiyya.phaseLabel}{jamiyya.isSample ? ' · عينة' : ''}</span></div><span className="mizan-jamiyya-turn">دورك الشهر {money(jamiyya.turnNumber)}</span></div>
             <div className="mizan-jamiyya-metrics"><div><small>مبلغ الاستلام</small><strong>{money(jamiyya.payoutAmount)} <i>د.ك</i></strong></div><div><small>المساهمة الشهرية</small><strong>{money(jamiyya.contributionAmount)} <i>د.ك</i></strong></div><div><small>الدفعة القادمة</small><strong>{dateText(jamiyya.nextPaymentDate)}</strong></div></div>

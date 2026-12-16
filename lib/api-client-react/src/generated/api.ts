@@ -36,7 +36,19 @@ import type {
   MizanExpenseInput,
   MizanExpenseRecord,
   MizanGuestImportInput,
+  MizanJamiyyaDetail,
+  MizanJamiyyaGroup,
+  MizanJamiyyaGroupInput,
   MizanJamiyyaInput,
+  MizanJamiyyaInvitationResponseInput,
+  MizanJamiyyaInvitations,
+  MizanJamiyyaInviteInput,
+  MizanJamiyyaInviteRequest,
+  MizanJamiyyaMember,
+  MizanJamiyyaMemberInput,
+  MizanJamiyyaMemberUpdate,
+  MizanJamiyyaPayment,
+  MizanJamiyyaPaymentUpdate,
   MizanJamiyyaRecord,
   MizanPaymentInput,
   MizanPaymentRecord,
@@ -886,6 +898,758 @@ export const useSaveMizanJamiyya = <TError = ErrorType<ApiError>,
         TContext
       > => {
       return useMutation(getSaveMizanJamiyyaMutationOptions(options), queryClient);
+    }
+
+export const getGetMizanJamiyyasUrl = () => {
+
+
+
+
+  return `/api/mizan/jamiyyas`
+}
+
+/**
+ * @summary List jamiyyas visible to the authenticated user
+ */
+export const getMizanJamiyyas = async ( options?: Parameters<typeof customFetch>[1]): Promise<MizanJamiyyaGroup[]> => {
+
+  return customFetch<MizanJamiyyaGroup[]>(getGetMizanJamiyyasUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMizanJamiyyasQueryKey = () => {
+    return [
+    `/api/mizan/jamiyyas`
+    ] as const;
+    }
+
+
+export const getGetMizanJamiyyasQueryOptions = <TData = Awaited<ReturnType<typeof getMizanJamiyyas>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMizanJamiyyas>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMizanJamiyyasQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMizanJamiyyas>>> = ({ signal }) => getMizanJamiyyas({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMizanJamiyyas>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMizanJamiyyasQueryResult = NonNullable<Awaited<ReturnType<typeof getMizanJamiyyas>>>
+export type GetMizanJamiyyasQueryError = ErrorType<ApiError>
+
+
+/** @summary List jamiyyas visible to the authenticated user */
+export function useGetMizanJamiyyas<TData = Awaited<ReturnType<typeof getMizanJamiyyas>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMizanJamiyyas>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMizanJamiyyas>>,
+          TError,
+          Awaited<ReturnType<typeof getMizanJamiyyas>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List jamiyyas visible to the authenticated user */
+export function useGetMizanJamiyyas<TData = Awaited<ReturnType<typeof getMizanJamiyyas>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMizanJamiyyas>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMizanJamiyyas>>,
+          TError,
+          Awaited<ReturnType<typeof getMizanJamiyyas>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List jamiyyas visible to the authenticated user */
+export function useGetMizanJamiyyas<TData = Awaited<ReturnType<typeof getMizanJamiyyas>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMizanJamiyyas>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List jamiyyas visible to the authenticated user */
+export function useGetMizanJamiyyas<TData = Awaited<ReturnType<typeof getMizanJamiyyas>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMizanJamiyyas>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMizanJamiyyasQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateMizanJamiyyaGroupUrl = () => {
+
+
+
+
+  return `/api/mizan/jamiyyas`
+}
+
+/**
+ * @summary Create a multi-member jamiyya
+ */
+export const createMizanJamiyyaGroup = async (mizanJamiyyaGroupInput: MizanJamiyyaGroupInput, options?: Parameters<typeof customFetch>[1]): Promise<MizanJamiyyaGroup> => {
+
+  return customFetch<MizanJamiyyaGroup>(getCreateMizanJamiyyaGroupUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(mizanJamiyyaGroupInput)
+  }
+);}
+
+
+
+
+
+export const getCreateMizanJamiyyaGroupMutationKey = () => ['createMizanJamiyyaGroup'] as const;
+
+export const getCreateMizanJamiyyaGroupMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMizanJamiyyaGroup>>, TError,CreateMizanJamiyyaGroupMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createMizanJamiyyaGroup>>, TError,CreateMizanJamiyyaGroupMutationVariables, TContext> => {
+
+const mutationKey = getCreateMizanJamiyyaGroupMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createMizanJamiyyaGroup>>, CreateMizanJamiyyaGroupMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createMizanJamiyyaGroup(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateMizanJamiyyaGroupMutationResult = NonNullable<Awaited<ReturnType<typeof createMizanJamiyyaGroup>>>
+    export type CreateMizanJamiyyaGroupMutationBody = BodyType<MizanJamiyyaGroupInput>
+    export type CreateMizanJamiyyaGroupMutationError = ErrorType<ApiError>
+    export type CreateMizanJamiyyaGroupMutationVariables = {data: BodyType<MizanJamiyyaGroupInput>}
+
+    /** @summary Create a multi-member jamiyya */
+export const useCreateMizanJamiyyaGroup = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMizanJamiyyaGroup>>, TError,CreateMizanJamiyyaGroupMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createMizanJamiyyaGroup>>,
+        TError,
+        CreateMizanJamiyyaGroupMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateMizanJamiyyaGroupMutationOptions(options), queryClient);
+    }
+
+export const getGetMizanJamiyyaDetailUrl = (groupId: string,
+    cycleMonth: string,) => {
+
+
+
+
+  return `/api/mizan/jamiyyas/${groupId}/cycles/${cycleMonth}`
+}
+
+/**
+ * @summary Get jamiyya members and one payment cycle
+ */
+export const getMizanJamiyyaDetail = async (groupId: string,
+    cycleMonth: string, options?: Parameters<typeof customFetch>[1]): Promise<MizanJamiyyaDetail> => {
+
+  return customFetch<MizanJamiyyaDetail>(getGetMizanJamiyyaDetailUrl(groupId,cycleMonth),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMizanJamiyyaDetailQueryKey = (groupId: string,
+    cycleMonth: string,) => {
+    return [
+    `/api/mizan/jamiyyas/${groupId}/cycles/${cycleMonth}`
+    ] as const;
+    }
+
+
+export const getGetMizanJamiyyaDetailQueryOptions = <TData = Awaited<ReturnType<typeof getMizanJamiyyaDetail>>, TError = ErrorType<ApiError>>(groupId: string,
+    cycleMonth: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMizanJamiyyaDetail>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMizanJamiyyaDetailQueryKey(groupId,cycleMonth);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMizanJamiyyaDetail>>> = ({ signal }) => getMizanJamiyyaDetail(groupId,cycleMonth, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: groupId !== null && groupId !== undefined && cycleMonth !== null && cycleMonth !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMizanJamiyyaDetail>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMizanJamiyyaDetailQueryResult = NonNullable<Awaited<ReturnType<typeof getMizanJamiyyaDetail>>>
+export type GetMizanJamiyyaDetailQueryError = ErrorType<ApiError>
+
+
+/** @summary Get jamiyya members and one payment cycle */
+export function useGetMizanJamiyyaDetail<TData = Awaited<ReturnType<typeof getMizanJamiyyaDetail>>, TError = ErrorType<ApiError>>(
+ groupId: string,
+    cycleMonth: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMizanJamiyyaDetail>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMizanJamiyyaDetail>>,
+          TError,
+          Awaited<ReturnType<typeof getMizanJamiyyaDetail>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get jamiyya members and one payment cycle */
+export function useGetMizanJamiyyaDetail<TData = Awaited<ReturnType<typeof getMizanJamiyyaDetail>>, TError = ErrorType<ApiError>>(
+ groupId: string,
+    cycleMonth: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMizanJamiyyaDetail>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMizanJamiyyaDetail>>,
+          TError,
+          Awaited<ReturnType<typeof getMizanJamiyyaDetail>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get jamiyya members and one payment cycle */
+export function useGetMizanJamiyyaDetail<TData = Awaited<ReturnType<typeof getMizanJamiyyaDetail>>, TError = ErrorType<ApiError>>(
+ groupId: string,
+    cycleMonth: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMizanJamiyyaDetail>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get jamiyya members and one payment cycle */
+export function useGetMizanJamiyyaDetail<TData = Awaited<ReturnType<typeof getMizanJamiyyaDetail>>, TError = ErrorType<ApiError>>(
+ groupId: string,
+    cycleMonth: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMizanJamiyyaDetail>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMizanJamiyyaDetailQueryOptions(groupId,cycleMonth,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateMizanJamiyyaMemberUrl = (groupId: string,) => {
+
+
+
+
+  return `/api/mizan/jamiyyas/${groupId}/members`
+}
+
+/**
+ * @summary Add an unlinked member by name
+ */
+export const createMizanJamiyyaMember = async (groupId: string,
+    mizanJamiyyaMemberInput: MizanJamiyyaMemberInput, options?: Parameters<typeof customFetch>[1]): Promise<MizanJamiyyaMember> => {
+
+  return customFetch<MizanJamiyyaMember>(getCreateMizanJamiyyaMemberUrl(groupId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(mizanJamiyyaMemberInput)
+  }
+);}
+
+
+
+
+
+export const getCreateMizanJamiyyaMemberMutationKey = () => ['createMizanJamiyyaMember'] as const;
+
+export const getCreateMizanJamiyyaMemberMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMizanJamiyyaMember>>, TError,CreateMizanJamiyyaMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createMizanJamiyyaMember>>, TError,CreateMizanJamiyyaMemberMutationVariables, TContext> => {
+
+const mutationKey = getCreateMizanJamiyyaMemberMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createMizanJamiyyaMember>>, CreateMizanJamiyyaMemberMutationVariables> = (props) => {
+          const {groupId,data} = props ?? {};
+
+          return  createMizanJamiyyaMember(groupId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateMizanJamiyyaMemberMutationResult = NonNullable<Awaited<ReturnType<typeof createMizanJamiyyaMember>>>
+    export type CreateMizanJamiyyaMemberMutationBody = BodyType<MizanJamiyyaMemberInput>
+    export type CreateMizanJamiyyaMemberMutationError = ErrorType<ApiError>
+    export type CreateMizanJamiyyaMemberMutationVariables = {groupId: string;data: BodyType<MizanJamiyyaMemberInput>}
+
+    /** @summary Add an unlinked member by name */
+export const useCreateMizanJamiyyaMember = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMizanJamiyyaMember>>, TError,CreateMizanJamiyyaMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createMizanJamiyyaMember>>,
+        TError,
+        CreateMizanJamiyyaMemberMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateMizanJamiyyaMemberMutationOptions(options), queryClient);
+    }
+
+export const getUpdateMizanJamiyyaMemberUrl = (groupId: string,
+    memberId: string,) => {
+
+
+
+
+  return `/api/mizan/jamiyyas/${groupId}/members/${memberId}`
+}
+
+/**
+ * @summary Change a member role or payout month
+ */
+export const updateMizanJamiyyaMember = async (groupId: string,
+    memberId: string,
+    mizanJamiyyaMemberUpdate: MizanJamiyyaMemberUpdate, options?: Parameters<typeof customFetch>[1]): Promise<MizanJamiyyaMember> => {
+
+  return customFetch<MizanJamiyyaMember>(getUpdateMizanJamiyyaMemberUrl(groupId,memberId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(mizanJamiyyaMemberUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateMizanJamiyyaMemberMutationKey = () => ['updateMizanJamiyyaMember'] as const;
+
+export const getUpdateMizanJamiyyaMemberMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMizanJamiyyaMember>>, TError,UpdateMizanJamiyyaMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateMizanJamiyyaMember>>, TError,UpdateMizanJamiyyaMemberMutationVariables, TContext> => {
+
+const mutationKey = getUpdateMizanJamiyyaMemberMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateMizanJamiyyaMember>>, UpdateMizanJamiyyaMemberMutationVariables> = (props) => {
+          const {groupId,memberId,data} = props ?? {};
+
+          return  updateMizanJamiyyaMember(groupId,memberId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateMizanJamiyyaMemberMutationResult = NonNullable<Awaited<ReturnType<typeof updateMizanJamiyyaMember>>>
+    export type UpdateMizanJamiyyaMemberMutationBody = BodyType<MizanJamiyyaMemberUpdate>
+    export type UpdateMizanJamiyyaMemberMutationError = ErrorType<ApiError>
+    export type UpdateMizanJamiyyaMemberMutationVariables = {groupId: string;memberId: string;data: BodyType<MizanJamiyyaMemberUpdate>}
+
+    /** @summary Change a member role or payout month */
+export const useUpdateMizanJamiyyaMember = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMizanJamiyyaMember>>, TError,UpdateMizanJamiyyaMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateMizanJamiyyaMember>>,
+        TError,
+        UpdateMizanJamiyyaMemberMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateMizanJamiyyaMemberMutationOptions(options), queryClient);
+    }
+
+export const getInviteMizanJamiyyaMemberUrl = (groupId: string,) => {
+
+
+
+
+  return `/api/mizan/jamiyyas/${groupId}/invites`
+}
+
+/**
+ * @summary Invite a Mizan user to request membership approval
+ */
+export const inviteMizanJamiyyaMember = async (groupId: string,
+    mizanJamiyyaInviteInput: MizanJamiyyaInviteInput, options?: Parameters<typeof customFetch>[1]): Promise<MizanJamiyyaInviteRequest> => {
+
+  return customFetch<MizanJamiyyaInviteRequest>(getInviteMizanJamiyyaMemberUrl(groupId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(mizanJamiyyaInviteInput)
+  }
+);}
+
+
+
+
+
+export const getInviteMizanJamiyyaMemberMutationKey = () => ['inviteMizanJamiyyaMember'] as const;
+
+export const getInviteMizanJamiyyaMemberMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inviteMizanJamiyyaMember>>, TError,InviteMizanJamiyyaMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inviteMizanJamiyyaMember>>, TError,InviteMizanJamiyyaMemberMutationVariables, TContext> => {
+
+const mutationKey = getInviteMizanJamiyyaMemberMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inviteMizanJamiyyaMember>>, InviteMizanJamiyyaMemberMutationVariables> = (props) => {
+          const {groupId,data} = props ?? {};
+
+          return  inviteMizanJamiyyaMember(groupId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InviteMizanJamiyyaMemberMutationResult = NonNullable<Awaited<ReturnType<typeof inviteMizanJamiyyaMember>>>
+    export type InviteMizanJamiyyaMemberMutationBody = BodyType<MizanJamiyyaInviteInput>
+    export type InviteMizanJamiyyaMemberMutationError = ErrorType<ApiError>
+    export type InviteMizanJamiyyaMemberMutationVariables = {groupId: string;data: BodyType<MizanJamiyyaInviteInput>}
+
+    /** @summary Invite a Mizan user to request membership approval */
+export const useInviteMizanJamiyyaMember = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inviteMizanJamiyyaMember>>, TError,InviteMizanJamiyyaMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inviteMizanJamiyyaMember>>,
+        TError,
+        InviteMizanJamiyyaMemberMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInviteMizanJamiyyaMemberMutationOptions(options), queryClient);
+    }
+
+export const getGetMizanJamiyyaInvitationsUrl = () => {
+
+
+
+
+  return `/api/mizan/jamiyya-invitations`
+}
+
+/**
+ * @summary List incoming and outgoing jamiyya join requests
+ */
+export const getMizanJamiyyaInvitations = async ( options?: Parameters<typeof customFetch>[1]): Promise<MizanJamiyyaInvitations> => {
+
+  return customFetch<MizanJamiyyaInvitations>(getGetMizanJamiyyaInvitationsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMizanJamiyyaInvitationsQueryKey = () => {
+    return [
+    `/api/mizan/jamiyya-invitations`
+    ] as const;
+    }
+
+
+export const getGetMizanJamiyyaInvitationsQueryOptions = <TData = Awaited<ReturnType<typeof getMizanJamiyyaInvitations>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMizanJamiyyaInvitations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMizanJamiyyaInvitationsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMizanJamiyyaInvitations>>> = ({ signal }) => getMizanJamiyyaInvitations({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMizanJamiyyaInvitations>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMizanJamiyyaInvitationsQueryResult = NonNullable<Awaited<ReturnType<typeof getMizanJamiyyaInvitations>>>
+export type GetMizanJamiyyaInvitationsQueryError = ErrorType<ApiError>
+
+
+/** @summary List incoming and outgoing jamiyya join requests */
+export function useGetMizanJamiyyaInvitations<TData = Awaited<ReturnType<typeof getMizanJamiyyaInvitations>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMizanJamiyyaInvitations>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMizanJamiyyaInvitations>>,
+          TError,
+          Awaited<ReturnType<typeof getMizanJamiyyaInvitations>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List incoming and outgoing jamiyya join requests */
+export function useGetMizanJamiyyaInvitations<TData = Awaited<ReturnType<typeof getMizanJamiyyaInvitations>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMizanJamiyyaInvitations>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMizanJamiyyaInvitations>>,
+          TError,
+          Awaited<ReturnType<typeof getMizanJamiyyaInvitations>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List incoming and outgoing jamiyya join requests */
+export function useGetMizanJamiyyaInvitations<TData = Awaited<ReturnType<typeof getMizanJamiyyaInvitations>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMizanJamiyyaInvitations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List incoming and outgoing jamiyya join requests */
+export function useGetMizanJamiyyaInvitations<TData = Awaited<ReturnType<typeof getMizanJamiyyaInvitations>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMizanJamiyyaInvitations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMizanJamiyyaInvitationsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRespondMizanJamiyyaInvitationUrl = (requestId: string,) => {
+
+
+
+
+  return `/api/mizan/jamiyya-invitations/${requestId}/respond`
+}
+
+/**
+ * @summary Accept or decline an incoming jamiyya request
+ */
+export const respondMizanJamiyyaInvitation = async (requestId: string,
+    mizanJamiyyaInvitationResponseInput: MizanJamiyyaInvitationResponseInput, options?: Parameters<typeof customFetch>[1]): Promise<MizanJamiyyaInviteRequest> => {
+
+  return customFetch<MizanJamiyyaInviteRequest>(getRespondMizanJamiyyaInvitationUrl(requestId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(mizanJamiyyaInvitationResponseInput)
+  }
+);}
+
+
+
+
+
+export const getRespondMizanJamiyyaInvitationMutationKey = () => ['respondMizanJamiyyaInvitation'] as const;
+
+export const getRespondMizanJamiyyaInvitationMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof respondMizanJamiyyaInvitation>>, TError,RespondMizanJamiyyaInvitationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof respondMizanJamiyyaInvitation>>, TError,RespondMizanJamiyyaInvitationMutationVariables, TContext> => {
+
+const mutationKey = getRespondMizanJamiyyaInvitationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof respondMizanJamiyyaInvitation>>, RespondMizanJamiyyaInvitationMutationVariables> = (props) => {
+          const {requestId,data} = props ?? {};
+
+          return  respondMizanJamiyyaInvitation(requestId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RespondMizanJamiyyaInvitationMutationResult = NonNullable<Awaited<ReturnType<typeof respondMizanJamiyyaInvitation>>>
+    export type RespondMizanJamiyyaInvitationMutationBody = BodyType<MizanJamiyyaInvitationResponseInput>
+    export type RespondMizanJamiyyaInvitationMutationError = ErrorType<ApiError>
+    export type RespondMizanJamiyyaInvitationMutationVariables = {requestId: string;data: BodyType<MizanJamiyyaInvitationResponseInput>}
+
+    /** @summary Accept or decline an incoming jamiyya request */
+export const useRespondMizanJamiyyaInvitation = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof respondMizanJamiyyaInvitation>>, TError,RespondMizanJamiyyaInvitationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof respondMizanJamiyyaInvitation>>,
+        TError,
+        RespondMizanJamiyyaInvitationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRespondMizanJamiyyaInvitationMutationOptions(options), queryClient);
+    }
+
+export const getSetMizanJamiyyaPaymentUrl = (groupId: string,
+    memberId: string,) => {
+
+
+
+
+  return `/api/mizan/jamiyyas/${groupId}/payments/${memberId}`
+}
+
+/**
+ * @summary Set a member payment status for a month
+ */
+export const setMizanJamiyyaPayment = async (groupId: string,
+    memberId: string,
+    mizanJamiyyaPaymentUpdate: MizanJamiyyaPaymentUpdate, options?: Parameters<typeof customFetch>[1]): Promise<MizanJamiyyaPayment> => {
+
+  return customFetch<MizanJamiyyaPayment>(getSetMizanJamiyyaPaymentUrl(groupId,memberId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(mizanJamiyyaPaymentUpdate)
+  }
+);}
+
+
+
+
+
+export const getSetMizanJamiyyaPaymentMutationKey = () => ['setMizanJamiyyaPayment'] as const;
+
+export const getSetMizanJamiyyaPaymentMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setMizanJamiyyaPayment>>, TError,SetMizanJamiyyaPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setMizanJamiyyaPayment>>, TError,SetMizanJamiyyaPaymentMutationVariables, TContext> => {
+
+const mutationKey = getSetMizanJamiyyaPaymentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setMizanJamiyyaPayment>>, SetMizanJamiyyaPaymentMutationVariables> = (props) => {
+          const {groupId,memberId,data} = props ?? {};
+
+          return  setMizanJamiyyaPayment(groupId,memberId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetMizanJamiyyaPaymentMutationResult = NonNullable<Awaited<ReturnType<typeof setMizanJamiyyaPayment>>>
+    export type SetMizanJamiyyaPaymentMutationBody = BodyType<MizanJamiyyaPaymentUpdate>
+    export type SetMizanJamiyyaPaymentMutationError = ErrorType<ApiError>
+    export type SetMizanJamiyyaPaymentMutationVariables = {groupId: string;memberId: string;data: BodyType<MizanJamiyyaPaymentUpdate>}
+
+    /** @summary Set a member payment status for a month */
+export const useSetMizanJamiyyaPayment = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setMizanJamiyyaPayment>>, TError,SetMizanJamiyyaPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setMizanJamiyyaPayment>>,
+        TError,
+        SetMizanJamiyyaPaymentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetMizanJamiyyaPaymentMutationOptions(options), queryClient);
     }
 
 export const getImportMizanGuestDataUrl = () => {

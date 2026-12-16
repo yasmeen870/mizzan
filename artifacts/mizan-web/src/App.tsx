@@ -8,6 +8,7 @@ import { MizanHome } from './MizanHome';
 import { MizanAccountPage } from './components/MizanAccountPage';
 import { MizanGlobalAssistant, useMizanAssistantControls } from './components/MizanGlobalAssistant';
 import { MizanCommitmentsPage } from './MizanCommitmentsPage';
+import { MizanJamiyyaPage } from './MizanJamiyyaPage';
 import { useMizanController } from './hooks/use-mizan-controller';
 import {
   Route,
@@ -35,6 +36,7 @@ function Router() {
           <Switch>
             <Route path="/" component={MizanRoute} />
             <Route path="/commitments" component={MizanCommitmentsRoute} />
+            <Route path="/jamiyya" component={MizanJamiyyaRoute} />
             <Route path="/account" component={MizanAccountRoute} />
             <Route component={NotFound} />
           </Switch>
@@ -59,6 +61,15 @@ function MizanRoute() {
 function MizanCommitmentsRoute() {
   const props = useSharedMizanController();
   return <MizanCommitmentsPage {...props} />;
+}
+
+function MizanJamiyyaRoute() {
+  const controller = useSharedMizanController();
+  return <MizanJamiyyaPage
+    mode={controller.mode}
+    userId={controller.userId}
+    onOpenAuth={controller.onOpenAuth}
+  />;
 }
 
 function MizanAccountRoute() {

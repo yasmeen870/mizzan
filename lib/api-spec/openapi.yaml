@@ -335,6 +335,331 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /mizan/jamiyyas:
+    get:
+      operationId: getMizanJamiyyas
+      tags: [mizan]
+      summary: List jamiyyas visible to the authenticated user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Jamiyyas the user owns or has joined
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MizanJamiyyaGroup"
+        "401":
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    post:
+      operationId: createMizanJamiyyaGroup
+      tags: [mizan]
+      summary: Create a multi-member jamiyya
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MizanJamiyyaGroupInput"
+      responses:
+        "201":
+          description: Created jamiyya group
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MizanJamiyyaGroup"
+        "400":
+          description: Invalid jamiyya data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /mizan/jamiyyas/{groupId}/cycles/{cycleMonth}:
+    get:
+      operationId: getMizanJamiyyaDetail
+      tags: [mizan]
+      summary: Get jamiyya members and one payment cycle
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: groupId
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - in: path
+          name: cycleMonth
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Jamiyya details, payout order, payments and totals
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MizanJamiyyaDetail"
+        "401":
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Jamiyya not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /mizan/jamiyyas/{groupId}/members:
+    post:
+      operationId: createMizanJamiyyaMember
+      tags: [mizan]
+      summary: Add an unlinked member by name
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: groupId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MizanJamiyyaMemberInput"
+      responses:
+        "201":
+          description: Added jamiyya member
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MizanJamiyyaMember"
+        "400":
+          description: Invalid member data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /mizan/jamiyyas/{groupId}/members/{memberId}:
+    patch:
+      operationId: updateMizanJamiyyaMember
+      tags: [mizan]
+      summary: Change a member role or payout month
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: groupId
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - in: path
+          name: memberId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MizanJamiyyaMemberUpdate"
+      responses:
+        "200":
+          description: Updated member
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MizanJamiyyaMember"
+        "400":
+          description: Invalid member changes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Member not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /mizan/jamiyyas/{groupId}/invites:
+    post:
+      operationId: inviteMizanJamiyyaMember
+      tags: [mizan]
+      summary: Invite a Mizan user to request membership approval
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: groupId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MizanJamiyyaInviteInput"
+      responses:
+        "201":
+          description: Join request sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MizanJamiyyaInviteRequest"
+        "400":
+          description: Invalid or unavailable username
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /mizan/jamiyya-invitations:
+    get:
+      operationId: getMizanJamiyyaInvitations
+      tags: [mizan]
+      summary: List incoming and outgoing jamiyya join requests
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Invitations relevant to the authenticated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MizanJamiyyaInvitations"
+        "401":
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /mizan/jamiyya-invitations/{requestId}/respond:
+    post:
+      operationId: respondMizanJamiyyaInvitation
+      tags: [mizan]
+      summary: Accept or decline an incoming jamiyya request
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: requestId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MizanJamiyyaInvitationResponseInput"
+      responses:
+        "200":
+          description: Updated join request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MizanJamiyyaInviteRequest"
+        "400":
+          description: Request is no longer pending
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Request not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /mizan/jamiyyas/{groupId}/payments/{memberId}:
+    put:
+      operationId: setMizanJamiyyaPayment
+      tags: [mizan]
+      summary: Set a member payment status for a month
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: groupId
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - in: path
+          name: memberId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MizanJamiyyaPaymentUpdate"
+      responses:
+        "200":
+          description: Updated monthly payment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MizanJamiyyaPayment"
+        "400":
+          description: Invalid payment status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Jamiyya member not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /mizan/import-guest:
     post:
       operationId: importMizanGuestData
@@ -490,6 +815,112 @@ components:
         completedPayments: { type: integer, minimum: 0 }
         totalPayments: { type: integer, minimum: 1 }
       required: [title, phaseLabel, turnNumber, payoutAmount, contributionAmount, nextPaymentDate, completedPayments, totalPayments]
+    MizanJamiyyaGroup:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        monthlyContribution: { type: number }
+        startsOn: { type: string, format: date }
+        ownerName: { type: string }
+        memberCount: { type: integer }
+        expectedPayout: { type: number }
+        canManage: { type: boolean }
+      required: [id, title, monthlyContribution, startsOn, ownerName, memberCount, expectedPayout, canManage]
+    MizanJamiyyaGroupInput:
+      type: object
+      properties:
+        title: { type: string, minLength: 2, maxLength: 80 }
+        monthlyContribution: { type: number, exclusiveMinimum: 0, maximum: 1000000 }
+        startsOn: { type: string, format: date }
+      required: [title, monthlyContribution, startsOn]
+    MizanJamiyyaMember:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        displayName: { type: string }
+        linkedAccount: { type: boolean }
+        status: { type: string, enum: [active, invited] }
+        role: { type: string, enum: [organizer, member] }
+        payoutMonth: { type: ["string", "null"], format: date }
+        joinedOn: { type: string, format: date }
+        payoutAmount: { type: number }
+      required: [id, displayName, linkedAccount, status, role, payoutMonth, joinedOn, payoutAmount]
+    MizanJamiyyaMemberInput:
+      type: object
+      properties:
+        displayName: { type: string, minLength: 1, maxLength: 80 }
+        payoutMonth: { type: string, format: date }
+      required: [displayName, payoutMonth]
+    MizanJamiyyaMemberUpdate:
+      type: object
+      properties:
+        displayName: { type: string, minLength: 1, maxLength: 80 }
+        role: { type: string, enum: [organizer, member] }
+        payoutMonth: { type: string, format: date }
+    MizanJamiyyaInviteInput:
+      type: object
+      properties:
+        username: { type: string, minLength: 3, maxLength: 24 }
+        payoutMonth: { type: string, format: date }
+      required: [username, payoutMonth]
+    MizanJamiyyaInviteRequest:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        groupId: { type: string, format: uuid }
+        groupTitle: { type: string }
+        inviterName: { type: string }
+        targetUsername: { type: string }
+        monthlyContribution: { type: number }
+        status: { type: string, enum: [pending, accepted, declined] }
+        createdAt: { type: string, format: date-time }
+      required: [id, groupId, groupTitle, inviterName, targetUsername, monthlyContribution, status, createdAt]
+    MizanJamiyyaInvitations:
+      type: object
+      properties:
+        incoming:
+          type: array
+          items: { $ref: "#/components/schemas/MizanJamiyyaInviteRequest" }
+        outgoing:
+          type: array
+          items: { $ref: "#/components/schemas/MizanJamiyyaInviteRequest" }
+      required: [incoming, outgoing]
+    MizanJamiyyaInvitationResponseInput:
+      type: object
+      properties:
+        accept: { type: boolean }
+      required: [accept]
+    MizanJamiyyaPayment:
+      type: object
+      properties:
+        memberId: { type: string, format: uuid }
+        memberName: { type: string }
+        cycleMonth: { type: string, format: date }
+        amount: { type: number }
+        status: { type: string, enum: [paid, unpaid, not_due] }
+        paidAt: { type: ["string", "null"], format: date-time }
+      required: [memberId, memberName, cycleMonth, amount, status, paidAt]
+    MizanJamiyyaPaymentUpdate:
+      type: object
+      properties:
+        cycleMonth: { type: string, format: date }
+        paid: { type: boolean }
+      required: [cycleMonth, paid]
+    MizanJamiyyaDetail:
+      type: object
+      properties:
+        group: { $ref: "#/components/schemas/MizanJamiyyaGroup" }
+        members:
+          type: array
+          items: { $ref: "#/components/schemas/MizanJamiyyaMember" }
+        payments:
+          type: array
+          items: { $ref: "#/components/schemas/MizanJamiyyaPayment" }
+        cycleMonth: { type: string, format: date }
+        collectedAmount: { type: number }
+        remainingAmount: { type: number }
+      required: [group, members, payments, cycleMonth, collectedAmount, remainingAmount]
     MizanData:
       type: object
       properties:

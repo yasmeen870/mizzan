@@ -211,6 +211,155 @@ export interface MizanJamiyyaInput {
   totalPayments: number;
 }
 
+export interface MizanJamiyyaGroup {
+  id: string;
+  title: string;
+  monthlyContribution: number;
+  startsOn: string;
+  ownerName: string;
+  memberCount: number;
+  expectedPayout: number;
+  canManage: boolean;
+}
+
+export interface MizanJamiyyaGroupInput {
+  /**
+     * @minLength 2
+     * @maxLength 80
+     */
+  title: string;
+  /**
+     * @maximum 1000000
+     * @exclusiveMinimum 0
+     */
+  monthlyContribution: number;
+  startsOn: string;
+}
+
+export type MizanJamiyyaMemberStatus = typeof MizanJamiyyaMemberStatus[keyof typeof MizanJamiyyaMemberStatus];
+
+
+export const MizanJamiyyaMemberStatus = {
+  active: 'active',
+  invited: 'invited',
+} as const;
+
+export type MizanJamiyyaMemberRole = typeof MizanJamiyyaMemberRole[keyof typeof MizanJamiyyaMemberRole];
+
+
+export const MizanJamiyyaMemberRole = {
+  organizer: 'organizer',
+  member: 'member',
+} as const;
+
+export interface MizanJamiyyaMember {
+  id: string;
+  displayName: string;
+  linkedAccount: boolean;
+  status: MizanJamiyyaMemberStatus;
+  role: MizanJamiyyaMemberRole;
+  /** @nullable */
+  payoutMonth: string | null;
+  payoutAmount: number;
+}
+
+export interface MizanJamiyyaMemberInput {
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  displayName: string;
+  payoutMonth: string;
+}
+
+export type MizanJamiyyaMemberUpdateRole = typeof MizanJamiyyaMemberUpdateRole[keyof typeof MizanJamiyyaMemberUpdateRole];
+
+
+export const MizanJamiyyaMemberUpdateRole = {
+  organizer: 'organizer',
+  member: 'member',
+} as const;
+
+export interface MizanJamiyyaMemberUpdate {
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  displayName?: string;
+  role?: MizanJamiyyaMemberUpdateRole;
+  payoutMonth?: string;
+}
+
+export interface MizanJamiyyaInviteInput {
+  /**
+     * @minLength 3
+     * @maxLength 24
+     */
+  username: string;
+  payoutMonth: string;
+}
+
+export type MizanJamiyyaInviteRequestStatus = typeof MizanJamiyyaInviteRequestStatus[keyof typeof MizanJamiyyaInviteRequestStatus];
+
+
+export const MizanJamiyyaInviteRequestStatus = {
+  pending: 'pending',
+  accepted: 'accepted',
+  declined: 'declined',
+} as const;
+
+export interface MizanJamiyyaInviteRequest {
+  id: string;
+  groupId: string;
+  groupTitle: string;
+  inviterName: string;
+  targetUsername: string;
+  monthlyContribution: number;
+  status: MizanJamiyyaInviteRequestStatus;
+  createdAt: string;
+}
+
+export interface MizanJamiyyaInvitations {
+  incoming: MizanJamiyyaInviteRequest[];
+  outgoing: MizanJamiyyaInviteRequest[];
+}
+
+export interface MizanJamiyyaInvitationResponseInput {
+  accept: boolean;
+}
+
+export type MizanJamiyyaPaymentStatus = typeof MizanJamiyyaPaymentStatus[keyof typeof MizanJamiyyaPaymentStatus];
+
+
+export const MizanJamiyyaPaymentStatus = {
+  paid: 'paid',
+  unpaid: 'unpaid',
+} as const;
+
+export interface MizanJamiyyaPayment {
+  memberId: string;
+  memberName: string;
+  cycleMonth: string;
+  amount: number;
+  status: MizanJamiyyaPaymentStatus;
+  /** @nullable */
+  paidAt: string | null;
+}
+
+export interface MizanJamiyyaPaymentUpdate {
+  cycleMonth: string;
+  paid: boolean;
+}
+
+export interface MizanJamiyyaDetail {
+  group: MizanJamiyyaGroup;
+  members: MizanJamiyyaMember[];
+  payments: MizanJamiyyaPayment[];
+  cycleMonth: string;
+  collectedAmount: number;
+  remainingAmount: number;
+}
+
 export interface MizanData {
   profile: MizanProfile;
   commitments: MizanCommitmentRecord[];
