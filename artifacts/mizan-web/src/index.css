@@ -766,6 +766,126 @@ body { background:var(--mizan-background); color:var(--mizan-text); }
 .mizan-ai-teaser-copy .mizan-kicker { color:var(--mizan-muted); }
 .mizan-ai-teaser-copy h2 { color:var(--mizan-text); }
 .mizan-ai-teaser-button { border-color:var(--mizan-border);background:var(--mizan-card);color:var(--mizan-muted);box-shadow:none; }
+
+/* Keep the requested dashboard spacing ahead of legacy component overrides. */
+.mizan .mizan-balance {
+  height: auto;
+  min-height: 280px;
+  padding: 40px 44px;
+}
+.mizan .mizan-amount {
+  margin-top: 14px;
+  font-size: clamp(64px, 6vw, 70px);
+}
+.mizan .mizan-salary-link {
+  position: relative;
+  inset: auto;
+  width: fit-content;
+  min-height: 34px;
+  margin-top: 24px;
+  padding-inline: 12px;
+}
+.mizan .mizan-balance-foot {
+  position: relative;
+  inset: auto;
+  margin-top: 32px;
+}
+.mizan .mizan-ai-teaser { margin: 48px 0; }
+.mizan .mizan-columns { gap: 56px; margin-top: 48px; }
+
+@media (max-width: 560px) {
+  .mizan { padding: 20px 22px 32px; }
+  .mizan .mizan-balance { min-height: 280px; padding: 30px 22px; }
+  .mizan .mizan-amount { font-size: 48px; }
+  .mizan .mizan-columns { gap: 32px; margin-top: 32px; }
+  .mizan .mizan-ai-teaser { margin: 32px 0; }
+}
+
+/* Spacious monthly overview */
+.mizan {
+  --mizan-page-width: 1100px;
+  padding-inline: clamp(20px, 4vw, 48px);
+}
+.mizan-shell { width: min(100%, var(--mizan-page-width)); }
+.mizan-balance {
+  height: auto;
+  min-height: 280px;
+  padding: 40px 44px;
+}
+.mizan-eyebrow { margin-bottom: 0; }
+.mizan-amount {
+  margin-top: 14px;
+  font-size: clamp(64px, 6vw, 70px);
+  line-height: 1.05;
+}
+.mizan-salary-link {
+  position: relative;
+  inset: auto;
+  width: fit-content;
+  min-height: 34px;
+  margin-top: 24px;
+  padding-inline: 12px;
+}
+.mizan-balance-foot {
+  position: relative;
+  inset: auto;
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 32px;
+}
+.mizan-columns {
+  gap: 32px;
+  margin-top: 52px;
+}
+.mizan-outgoing-grid,
+.mizan-payment-list { gap: 24px; }
+.mizan-summary-card { padding: 24px; }
+.mizan-chart-card { margin-top: 16px; padding: 22px 24px; }
+.mizan-section-head { margin-bottom: 16px; }
+.mizan-monthly-card { margin-top: 56px; padding: 28px 30px; }
+.mizan-jamiyya { margin-top: 52px; padding: 28px 30px; }
+.mizan-skeleton { margin-top: 36px; }
+.mizan :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid #8ba58d;
+  outline-offset: 3px;
+}
+
+@media (max-width: 860px) {
+  .mizan-columns { gap: 36px; margin-top: 40px; }
+  .mizan-monthly-card { margin-top: 40px; }
+}
+@media (max-width: 560px) {
+  .mizan { padding: 20px 22px 32px; }
+  .mizan-balance {
+    min-height: 280px;
+    padding: 30px 22px;
+  }
+  .mizan-eyebrow { font-size: 14px; }
+  .mizan-amount {
+    margin-top: 14px;
+    font-size: 48px;
+  }
+  .mizan-amount small { font-size: 15px; }
+  .mizan-salary-link { margin-top: 24px; }
+  .mizan-balance-foot { margin-top: 32px; }
+  .mizan-columns { gap: 32px; margin-top: 32px; }
+  .mizan-outgoing-grid,
+  .mizan-payment-list { gap: 12px; }
+  .mizan-summary-card { padding: 16px 14px; }
+  .mizan-chart-card { padding: 17px 16px 14px; }
+  .mizan-monthly-card { margin-top: 32px; }
+  .mizan-jamiyya { margin-top: 32px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mizan *,
+  .mizan *::before,
+  .mizan *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
 .mizan-acc-guest,.mj-guest {
   border:1px solid var(--mizan-border);
   background:var(--mizan-card);

@@ -10,10 +10,10 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MizanAuthDialog } from './components/MizanAuthDialog';
 import type { AuthMode } from './components/MizanAuthDialog';
-import type { Commitment, MizanHomeProps } from './MizanHome';
+import type { Commitment, Expense, Jamiyya, MizanHomeProps } from './MizanHome';
 import './MizanCommitmentsPage.css';
 
-type Filter = 'all' | 'subscription' | 'jamiyya' | 'installment';
+type Filter = 'all' | 'subscription' | 'jamiyya' | 'installment' | 'expense';
 type Props = MizanHomeProps & {
   onUpdateCommitment: (id: string, commitment: Omit<Commitment, 'id'>) => Promise<boolean>;
   onDeleteCommitment: (commitment: Commitment) => Promise<boolean>;
@@ -43,12 +43,24 @@ const expenseFormSchema = z.object({
 type FormValues = z.infer<typeof commitmentFormSchema>;
 type ExpenseFormValues = z.infer<typeof expenseFormSchema>;
 type CommitmentDisplayEntry = {
+  type: 'commitment';
   key: string;
   commitment: Commitment;
   dueDate: string;
   isCurrentCycle: boolean;
   isPaid: boolean;
 };
+type ExpenseDisplayEntry = {
+  type: 'expense';
+  key: string;
+  expense: Expense;
+};
+type JamiyyaDisplayEntry = {
+  type: 'jamiyya';
+  key: string;
+  jamiyya: Jamiyya;
+};
+type DisplayEntry = CommitmentDisplayEntry | ExpenseDisplayEntry | JamiyyaDisplayEntry;
 
 const money = (amount: number) => new Intl.NumberFormat('ar-KW', { maximumFractionDigits: 2 }).format(amount);
 const todayKey = () => {
@@ -105,6 +117,7 @@ function occurrencesInDateRange(
   const baseDueDate = dueDateForDisplay(commitment);
   if (!fromDate && !toDate) {
     return [{
+      type: 'commitment',
       key: commitment.id,
       commitment,
       dueDate: baseDueDate,
@@ -120,6 +133,7 @@ function occurrencesInDateRange(
     const matchesTo = !toDate || commitment.dueDate <= toDate;
     if (!matchesFrom || !matchesTo) return [];
     return [{
+      type: 'commitment',
       key: `${commitment.id}-${commitment.dueDate}`,
       commitment,
       dueDate: commitment.dueDate,
@@ -192,6 +206,7 @@ function occurrencesInDateRange(
     const isCurrentCycle = occDate === commitment.dueDate || occDate === baseDueDate;
     const isPaid = Boolean(commitment.isPaid && occDate === commitment.dueDate);
     entries.push({
+      type: 'commitment',
       key: `${commitment.id}-${occDate}`,
       commitment,
       dueDate: occDate,
@@ -205,7 +220,7 @@ function occurrencesInDateRange(
 
 export function MizanCommitmentsPage(props: Props) {
   const {
-    mode, loading, commitments, profile, onAddCommitment, onUpdateCommitment,
+    mode, loading, commitments, expenses, jamiyya, profile, onAddCommitment, onUpdateCommitment,
     onDeleteCommitment, onToggleCommitmentPaid, onAddExpense, onOpenAuth, onAuthSubmit,
     authPending = false, authError = null,
   } = props;
@@ -216,6 +231,7 @@ export function MizanCommitmentsPage(props: Props) {
   const [showAddMenu, setShowAddMenu] = useState(false);
   const addMenuRef = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useState<Commitment | null>(null);
+  const [expandedEntryKey, setExpandedEntryKey] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [showExpenseForm, setShowExpenseForm] = useState(false);
   const [authMode, setAuthMode] = useState<AuthMode | null>(null);
@@ -256,10 +272,38 @@ export function MizanCommitmentsPage(props: Props) {
     [commitments],
   );
   const filteredEntries = useMemo(() => commitments
+    .filter((item) => !(item.kind === 'jamiyya' && jamiyya))
     .filter((item) => filter === 'all' || item.kind === filter)
     .flatMap((item) => occurrencesInDateRange(item, fromDate, toDate))
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
-  [commitments, filter, fromDate, toDate]);
+  [commitments, filter, fromDate, toDate, jamiyya]);
+  const filteredExpenses = useMemo<ExpenseDisplayEntry[]>(() => {
+    if ((filter !== 'all' && filter !== 'expense') || invalidDateRange) return [];
+    return expenses
+      .filter((expense) => (!fromDate || expense.spentAt >= fromDate) && (!toDate || expense.spentAt <= toDate))
+      .map((expense) => ({ type: 'expense', key: `expense-${expense.id}`, expense }));
+  }, [expenses, filter, fromDate, toDate, invalidDateRange]);
+  const jamiyyaEntry = useMemo<JamiyyaDisplayEntry[]>(() => {
+    if (!jamiyya || (filter !== 'all' && filter !== 'jamiyya') || invalidDateRange) return [];
+    if ((fromDate && jamiyya.nextPaymentDate < fromDate) || (toDate && jamiyya.nextPaymentDate > toDate)) return [];
+    return [{ type: 'jamiyya', key: 'jamiyya-summary', jamiyya }];
+  }, [jamiyya, filter, fromDate, toDate, invalidDateRange]);
+  const displayEntries = useMemo<DisplayEntry[]>(() => [
+    ...filteredEntries,
+    ...filteredExpenses,
+    ...jamiyyaEntry,
+  ].sort((a, b) => {
+    const dateFor = (entry: DisplayEntry) => entry.type === 'commitment'
+      ? entry.dueDate
+      : entry.type === 'expense'
+        ? entry.expense.spentAt
+        : entry.jamiyya.nextPaymentDate;
+    return dateFor(a).localeCompare(dateFor(b));
+  }), [filteredEntries, filteredExpenses, jamiyyaEntry]);
+
+  useEffect(() => {
+    setExpandedEntryKey(null);
+  }, [filter, fromDate, toDate]);
 
   const resetFilters = () => {
     setFromDate('');
@@ -377,6 +421,7 @@ export function MizanCommitmentsPage(props: Props) {
         <nav className="commitments-nav" aria-label="التنقل الرئيسي">
           <Link href="/">الرئيسية</Link>
           <Link href="/commitments" aria-current="page">التزاماتي</Link>
+          <Link href="/jamiyya">الجمعية</Link>
         </nav>
         <div className="commitments-header-actions">
           {mode === 'authenticated' && <Link className="commitments-profile" href="/account" data-testid="button-profile-account">
@@ -416,8 +461,8 @@ export function MizanCommitmentsPage(props: Props) {
         </div>
       </section>
 
-      <section className="commitments-total-card" aria-label="إجمالي الالتزامات الشهرية">
-        <span><CreditCard size={19} /> إجمالي الالتزامات الشهرية</span>
+      <section className="commitments-total-inline" aria-label="إجمالي الالتزامات الشهرية">
+        <span>إجمالي الالتزامات الشهرية</span>
         <strong>{money(monthlyTotal)} <small>د.ك</small></strong>
       </section>
 
@@ -428,17 +473,21 @@ export function MizanCommitmentsPage(props: Props) {
             ['subscription', 'اشتراكات'],
             ['jamiyya', 'جمعيات'],
             ['installment', 'أقساط'],
+            ['expense', 'مصروف شخصي'],
           ] as const).map(([value, label]) => <button
             key={value}
             type="button"
             className={filter === value ? 'active' : ''}
             aria-pressed={filter === value}
-            onClick={() => setFilter(value)}
+            onClick={() => {
+              setFilter(value);
+              setExpandedEntryKey(null);
+            }}
           >{label}</button>)}
         </div>
         <div className="commitments-count-controls">
           <span className="commitments-count">
-            {filteredEntries.length} {hasDateFilter ? 'دفعات مستحقة' : 'التزامات'}
+            {displayEntries.length} {hasDateFilter ? 'نتائج' : 'عناصر'}
           </span>
           <button
             type="button"
@@ -458,7 +507,7 @@ export function MizanCommitmentsPage(props: Props) {
         id="commitments-date-filter"
         className="commitments-date-bar"
         role="group"
-        aria-label="فلتر التاريخ حسب موعد الاستحقاق"
+          aria-label={filter === 'expense' ? 'فلتر التاريخ حسب تاريخ المصروف' : 'فلتر التاريخ حسب موعد الاستحقاق'}
         hidden={!showDateFilter}
       >
         <label className="commitments-date-field">
@@ -490,39 +539,97 @@ export function MizanCommitmentsPage(props: Props) {
         </button>
       </div>
 
-      {loading ? <div className="commitments-loading" role="status">جارٍ تحميل التزاماتك…</div> : filteredEntries.length ? (
+      {loading ? <div className="commitments-loading" role="status">جارٍ تحميل التزاماتك…</div> : displayEntries.length ? (
         <section className="commitments-list" aria-label="قائمة الالتزامات">
-          {filteredEntries.map((entry) => {
+          {displayEntries.map((entry) => {
+            if (entry.type === 'jamiyya') {
+              const item = entry.jamiyya;
+              return <article className="commitment-entry is-jamiyya" key={entry.key} data-testid="row-jamiyya-summary">
+                <Link
+                  href="/jamiyya"
+                  className="commitment-row-trigger"
+                  data-testid="link-jamiyya-summary-row"
+                  aria-label={`فتح جمعية ${item.title}`}
+                >
+                  <span className="commitment-entry-main">
+                    <span className="commitment-type">جمعية</span>
+                    <strong>{item.title}</strong>
+                  </span>
+                  <strong className="commitment-entry-amount">{money(item.contributionAmount)} <small>د.ك</small></strong>
+                  <span className="commitment-status">{`دورك الشهر ${item.turnNumber}`}</span>
+                </Link>
+              </article>;
+            }
+            if (entry.type === 'expense') {
+              const item = entry.expense;
+              const isExpanded = expandedEntryKey === entry.key;
+              const detailsId = `expense-details-${item.id}`;
+              const categoryLabel = item.category
+                ? expenseCategoryLabels[item.category as keyof typeof expenseCategoryLabels] ?? item.category
+                : null;
+              return <article className={`commitment-entry is-expense${isExpanded ? ' is-open' : ''}`} key={entry.key} data-testid={`expense-row-${item.id}`}>
+                <button
+                  type="button"
+                  className="commitment-row-trigger"
+                  aria-expanded={isExpanded}
+                  aria-controls={detailsId}
+                  onClick={() => setExpandedEntryKey(isExpanded ? null : entry.key)}
+                  data-testid={`button-expand-expense-${item.id}`}
+                >
+                  <span className="commitment-entry-main">
+                    <span className="commitment-type">مصروف شخصي</span>
+                    <strong>{item.name}</strong>
+                  </span>
+                  <strong className="commitment-entry-amount">{money(item.amount)} <small>د.ك</small></strong>
+                  <span className="commitment-status is-paid">تم الصرف</span>
+                </button>
+                {isExpanded && <div className="commitment-expanded" id={detailsId} data-testid={`expense-details-${item.id}`}>
+                  <span><CalendarDays size={15} /> {dateLabel(item.spentAt)}</span>
+                  {categoryLabel && <span>{categoryLabel}</span>}
+                </div>}
+              </article>;
+            }
             const { commitment: item, dueDate, isCurrentCycle, isPaid } = entry;
             const days = daysUntil(dueDate);
             const status = isPaid ? 'تم الدفع' : days >= 0 && days <= 3 ? 'قريب خلال 3 أيام' : 'قادم';
-            return <article className="commitment-card" key={entry.key} data-testid={`commitment-card-${item.id}`}>
-              <div className="commitment-card-main">
-                <span className="commitment-type">{kindLabels[item.kind]}</span>
-                <h2>{item.name}</h2>
-                <div className="commitment-details">
-                  <span><CalendarDays size={15} /> يوم الدفع {Number(item.dueDate.slice(-2))}</span>
-                  {item.remainingInstallments != null && <span>{item.remainingInstallments} شهراً متبقياً</span>}
-                </div>
-              </div>
-              <div className="commitment-card-end">
-                <strong className="commitment-amount">{money(item.amount)} <small>د.ك شهرياً</small></strong>
+            const isExpanded = expandedEntryKey === entry.key;
+            const detailsId = `commitment-details-${entry.key}`;
+            return <article className={`commitment-entry${isExpanded ? ' is-open' : ''}`} key={entry.key} data-testid={`commitment-card-${item.id}`}>
+              <button
+                type="button"
+                className="commitment-row-trigger"
+                aria-expanded={isExpanded}
+                aria-controls={detailsId}
+                onClick={() => setExpandedEntryKey(isExpanded ? null : entry.key)}
+                data-testid={`button-expand-commitment-${item.id}`}
+              >
+                <span className="commitment-entry-main">
+                  <span className="commitment-type">{kindLabels[item.kind]}</span>
+                  <strong>{item.name}</strong>
+                </span>
+                <strong className="commitment-entry-amount">{money(item.amount)} <small>د.ك</small></strong>
                 <span className={`commitment-status${isPaid ? ' is-paid' : days >= 0 && days <= 3 ? ' is-soon' : ''}`} aria-label={`الحالة: ${status}`}>
                   {isPaid && <Check size={14} />}{status}
                 </span>
-                <span className="commitment-due-date">{dateLabel(dueDate)}</span>
-              </div>
-              <div className="commitment-card-actions">
-                {item.isSample ? <span className="commitment-sample">بيانات تجريبية</span> : <>
-                  <button type="button" onClick={() => openEdit(item)} aria-label={`تعديل ${item.name}`} data-testid={`button-edit-commitment-${item.id}`}><Pencil size={15} /> تعديل</button>
-                  <button type="button" className="danger" onClick={() => void remove(item)} disabled={busyId === item.id} aria-label={`حذف ${item.name}`} data-testid={`button-delete-commitment-${item.id}`}><Trash2 size={15} /> حذف</button>
-                  {isCurrentCycle && (
-                    <button type="button" className={`mark-paid${isPaid ? ' done' : ''}`} onClick={() => void markPaid(item)} disabled={isPaid || busyId === item.id} data-testid={`button-mark-paid-${item.id}`}>
-                      <Check size={15} /> {isPaid ? 'تم الدفع' : busyId === item.id ? 'جارٍ التحديث…' : 'تم الدفع'}
-                    </button>
-                  )}
-                </>}
-              </div>
+              </button>
+              {isExpanded && <div className="commitment-expanded" id={detailsId} data-testid={`details-commitment-${item.id}`}>
+                <div className="commitment-expanded-info">
+                  <span><CalendarDays size={15} /> يوم الدفع {Number(item.dueDate.slice(-2))}</span>
+                  {item.remainingInstallments != null && <span>{item.remainingInstallments} شهراً متبقياً</span>}
+                  <span>{dateLabel(dueDate)}</span>
+                </div>
+                <div className="commitment-card-actions">
+                  {item.isSample ? <span className="commitment-sample">بيانات تجريبية</span> : <>
+                    <button type="button" onClick={() => openEdit(item)} aria-label={`تعديل ${item.name}`} data-testid={`button-edit-commitment-${item.id}`}><Pencil size={15} /> تعديل</button>
+                    <button type="button" className="danger" onClick={() => void remove(item)} disabled={busyId === item.id} aria-label={`حذف ${item.name}`} data-testid={`button-delete-commitment-${item.id}`}><Trash2 size={15} /> حذف</button>
+                    {isCurrentCycle && (
+                      <button type="button" className={`mark-paid${isPaid ? ' done' : ''}`} onClick={() => void markPaid(item)} disabled={isPaid || busyId === item.id} data-testid={`button-mark-paid-${item.id}`}>
+                        <Check size={15} /> {isPaid ? 'تم الدفع' : busyId === item.id ? 'جارٍ التحديث…' : 'تسجيل الدفع'}
+                      </button>
+                    )}
+                  </>}
+                </div>
+              </div>}
             </article>;
           })}
         </section>
@@ -532,10 +639,12 @@ export function MizanCommitmentsPage(props: Props) {
           {invalidDateRange
             ? 'نطاق التاريخ غير صالح'
             : hasDateFilter
-              ? 'لا توجد التزامات مستحقة في هذه الفترة'
+              ? filter === 'expense' ? 'لا توجد مصاريف شخصية في هذه الفترة' : 'لا توجد التزامات مستحقة في هذه الفترة'
               : filter === 'all'
                 ? 'لا توجد التزامات حتى الآن'
-                : 'لا توجد التزامات في هذه الفئة'}
+                : filter === 'expense'
+                  ? 'لا توجد مصاريف شخصية'
+                  : 'لا توجد التزامات في هذه الفئة'}
         </h2>
         {hasDateFilter || filter !== 'all' ? (
           <button type="button" className="commitments-add" onClick={resetFilters}>
