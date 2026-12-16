@@ -444,7 +444,9 @@ components:
     MizanExpenseInput:
       type: object
       properties:
+        name: { type: ["string", "null"], maxLength: 80 }
         amount: { type: number, exclusiveMinimum: 0, maximum: 1000000 }
+        spentAt: { type: ["string", "null"], format: date }
         category: { type: string, enum: [food, transport, shopping, other] }
         note: { type: ["string", "null"], maxLength: 200 }
       required: [amount, category, note]

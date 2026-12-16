@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'wouter';
-import { CalendarDays, Check, ChevronLeft, CreditCard, Pencil, Plus, Trash2, UserRound } from 'lucide-react';
+import { CalendarDays, Check, ChevronDown, ChevronLeft, CreditCard, Pencil, Plus, RotateCcw, Trash2, UserRound, Wallet } from 'lucide-react';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zod4Resolver } from '@/lib/zod-resolver';
@@ -34,13 +34,21 @@ const commitmentFormSchema = z.object({
   }
 });
 const expenseFormSchema = z.object({
+  name: z.string().trim().min(1, 'اكتبي اسم المصروف').max(80, 'اسم المصروف طويل جداً'),
   amount: z.coerce.number().positive('أدخلي مبلغاً أكبر من صفر'),
+  spentAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'اختاري تاريخاً صحيحاً'),
   category: z.enum(['food', 'transport', 'shopping', 'other']),
-  note: z.string().trim().max(200, 'الملاحظة طويلة جداً'),
 });
 
 type FormValues = z.infer<typeof commitmentFormSchema>;
 type ExpenseFormValues = z.infer<typeof expenseFormSchema>;
+type CommitmentDisplayEntry = {
+  key: string;
+  commitment: Commitment;
+  dueDate: string;
+  isCurrentCycle: boolean;
+  isPaid: boolean;
+};
 
 const money = (amount: number) => new Intl.NumberFormat('ar-KW', { maximumFractionDigits: 2 }).format(amount);
 const todayKey = () => {
@@ -75,7 +83,124 @@ function daysUntil(date: string) {
 }
 
 function dateLabel(date: string) {
-  return new Intl.DateTimeFormat('ar-KW', { day: 'numeric', month: 'long' }).format(new Date(`${date}T00:00:00`));
+  const currentYear = todayKey().slice(0, 4);
+  const dateYear = date.slice(0, 4);
+  return new Intl.DateTimeFormat('ar-KW', {
+    day: 'numeric',
+    month: 'long',
+    ...(dateYear !== currentYear ? { year: 'numeric' } : {}),
+  }).format(new Date(`${date}T00:00:00`));
+}
+
+function buildOccurrenceDate(year: number, month: number, day: number) {
+  const clampedDay = Math.min(Math.max(day, 1), 28);
+  return `${year}-${String(month).padStart(2, '0')}-${String(clampedDay).padStart(2, '0')}`;
+}
+
+function occurrencesInDateRange(
+  commitment: Commitment,
+  fromDate: string,
+  toDate: string,
+): CommitmentDisplayEntry[] {
+  const baseDueDate = dueDateForDisplay(commitment);
+  if (!fromDate && !toDate) {
+    return [{
+      key: commitment.id,
+      commitment,
+      dueDate: baseDueDate,
+      isCurrentCycle: true,
+      isPaid: Boolean(commitment.isPaid),
+    }];
+  }
+
+  if (fromDate && toDate && fromDate > toDate) return [];
+
+  if (commitment.frequency === 'one-time') {
+    const matchesFrom = !fromDate || commitment.dueDate >= fromDate;
+    const matchesTo = !toDate || commitment.dueDate <= toDate;
+    if (!matchesFrom || !matchesTo) return [];
+    return [{
+      key: `${commitment.id}-${commitment.dueDate}`,
+      commitment,
+      dueDate: commitment.dueDate,
+      isCurrentCycle: true,
+      isPaid: Boolean(commitment.isPaid),
+    }];
+  }
+
+  const paymentDay = Math.min(Math.max(Number(commitment.dueDate.slice(-2)) || 1, 1), 28);
+  const today = todayKey();
+  const [todayYear, todayMonth] = today.split('-').map(Number);
+  const [baseYear, baseMonth] = baseDueDate.split('-').map(Number);
+
+  let startYear: number;
+  let startMonth: number;
+  let endYear: number;
+  let endMonth: number;
+
+  if (fromDate && toDate) {
+    [startYear, startMonth] = fromDate.split('-').map(Number);
+    [endYear, endMonth] = toDate.split('-').map(Number);
+  } else if (fromDate) {
+    const [fy, fm] = fromDate.split('-').map(Number);
+    const sameMonthCandidate = buildOccurrenceDate(fy, fm, paymentDay);
+    if (sameMonthCandidate >= fromDate) {
+      startYear = fy;
+      startMonth = fm;
+    } else {
+      const next = new Date(Date.UTC(fy, fm, 1));
+      startYear = next.getUTCFullYear();
+      startMonth = next.getUTCMonth() + 1;
+    }
+    endYear = startYear;
+    endMonth = startMonth;
+  } else {
+    const [ty, tm] = toDate.split('-').map(Number);
+    const todayTotal = todayYear * 12 + todayMonth;
+    const toTotal = ty * 12 + tm;
+    if (toTotal < todayTotal) {
+      startYear = ty;
+      startMonth = tm;
+    } else {
+      startYear = todayYear;
+      startMonth = todayMonth;
+    }
+    endYear = ty;
+    endMonth = tm;
+  }
+
+  const entries: CommitmentDisplayEntry[] = [];
+  const startTotal = startYear * 12 + (startMonth - 1);
+  const endTotal = Math.min(endYear * 12 + (endMonth - 1), startTotal + 59);
+
+  for (let monthIndex = startTotal; monthIndex <= endTotal; monthIndex += 1) {
+    const y = Math.floor(monthIndex / 12);
+    const m = (monthIndex % 12) + 1;
+    const occDate = buildOccurrenceDate(y, m, paymentDay);
+    if (fromDate && occDate < fromDate) continue;
+    if (toDate && occDate > toDate) continue;
+
+    if (
+      commitment.kind === 'installment' &&
+      commitment.remainingInstallments != null &&
+      commitment.remainingInstallments > 0
+    ) {
+      const offsetFromBase = (y - baseYear) * 12 + (m - baseMonth);
+      if (offsetFromBase >= commitment.remainingInstallments) continue;
+    }
+
+    const isCurrentCycle = occDate === commitment.dueDate || occDate === baseDueDate;
+    const isPaid = Boolean(commitment.isPaid && occDate === commitment.dueDate);
+    entries.push({
+      key: `${commitment.id}-${occDate}`,
+      commitment,
+      dueDate: occDate,
+      isCurrentCycle,
+      isPaid,
+    });
+  }
+
+  return entries;
 }
 
 export function MizanCommitmentsPage(props: Props) {
@@ -85,6 +210,10 @@ export function MizanCommitmentsPage(props: Props) {
     authPending = false, authError = null,
   } = props;
   const [filter, setFilter] = useState<Filter>('all');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [showAddMenu, setShowAddMenu] = useState(false);
+  const addMenuRef = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useState<Commitment | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [showExpenseForm, setShowExpenseForm] = useState(false);
@@ -97,20 +226,48 @@ export function MizanCommitmentsPage(props: Props) {
   });
   const expenseForm = useForm<ExpenseFormValues>({
     resolver: zod4Resolver(expenseFormSchema),
-    defaultValues: { amount: 0, category: 'food', note: '' },
+    defaultValues: { name: '', amount: 0, spentAt: todayKey(), category: 'food' },
   });
   const selectedKind = form.watch('kind');
+  const hasDateFilter = Boolean(fromDate || toDate);
+  const invalidDateRange = Boolean(fromDate && toDate && fromDate > toDate);
+
+  useEffect(() => {
+    if (!showAddMenu) return;
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (addMenuRef.current && !addMenuRef.current.contains(event.target as Node)) {
+        setShowAddMenu(false);
+      }
+    };
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setShowAddMenu(false);
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [showAddMenu]);
+
   const monthlyTotal = useMemo(
     () => commitments.filter((item) => item.frequency === 'monthly').reduce((sum, item) => sum + item.amount, 0),
     [commitments],
   );
-  const filtered = useMemo(() => commitments
+  const filteredEntries = useMemo(() => commitments
     .filter((item) => filter === 'all' || item.kind === filter)
-    .slice()
-    .sort((a, b) => dueDateForDisplay(a).localeCompare(dueDateForDisplay(b))),
-  [commitments, filter]);
+    .flatMap((item) => occurrencesInDateRange(item, fromDate, toDate))
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
+  [commitments, filter, fromDate, toDate]);
+
+  const resetFilters = () => {
+    setFromDate('');
+    setToDate('');
+    setFilter('all');
+  };
 
   const openCreate = () => {
+    setShowAddMenu(false);
     if (mode === 'guest') {
       onOpenAuth('login');
       setAuthMode('login');
@@ -125,6 +282,17 @@ export function MizanCommitmentsPage(props: Props) {
       remainingInstallments: null,
     });
     setShowForm(true);
+  };
+
+  const openPersonalExpense = () => {
+    setShowAddMenu(false);
+    expenseForm.reset({
+      name: '',
+      amount: 0,
+      spentAt: todayKey(),
+      category: 'food',
+    });
+    setShowExpenseForm(true);
   };
 
   const openEdit = (commitment: Commitment) => {
@@ -167,9 +335,9 @@ export function MizanCommitmentsPage(props: Props) {
     setSaving(true);
     try {
       const saved = await onAddExpense({
-        name: values.note || `مصروف ${expenseCategoryLabels[values.category]}`,
+        name: values.name.trim() || `مصروف ${expenseCategoryLabels[values.category]}`,
         amount: values.amount,
-        spentAt: todayKey(),
+        spentAt: values.spentAt,
         category: values.category,
         commitmentId: null,
         isSample: false,
@@ -223,9 +391,36 @@ export function MizanCommitmentsPage(props: Props) {
           <h1>التزاماتي</h1>
           <p>{profile?.displayName || profile?.username ? `مرحباً ${profile.displayName || profile.username}، ` : ''}تابعي مواعيد الدفع ومبالغ الالتزامات في مكان واحد.</p>
         </div>
-        <button type="button" className="commitments-add" onClick={openCreate} data-testid="button-add-commitment-page">
-          <Plus size={18} /> أضيفي التزاماً
-        </button>
+        <div className="commitments-add-wrap" ref={addMenuRef}>
+          <button
+            type="button"
+            className="commitments-add"
+            onClick={() => setShowAddMenu((open) => !open)}
+            aria-expanded={showAddMenu}
+            aria-haspopup="menu"
+            data-testid="button-add-commitment-page"
+          >
+            <Plus size={18} /> إضافة <ChevronDown size={15} />
+          </button>
+          {showAddMenu && (
+            <div className="commitments-add-menu" role="menu" aria-label="خيارات الإضافة">
+              <button type="button" role="menuitem" onClick={openCreate} data-testid="menu-add-commitment">
+                <span className="commitments-add-menu-icon"><CreditCard size={16} /></span>
+                <span>
+                  <strong>التزام شهري</strong>
+                  <small>اشتراك أو قسط متكرر</small>
+                </span>
+              </button>
+              <button type="button" role="menuitem" onClick={openPersonalExpense} data-testid="menu-add-personal-expense">
+                <span className="commitments-add-menu-icon expense"><Wallet size={16} /></span>
+                <span>
+                  <strong>مصروف شخصي</strong>
+                  <small>يُحفظ في المصاريف وليس الالتزامات</small>
+                </span>
+              </button>
+            </div>
+          )}
+        </div>
       </section>
 
       <section className="commitments-total-card" aria-label="إجمالي الالتزامات الشهرية">
@@ -249,16 +444,48 @@ export function MizanCommitmentsPage(props: Props) {
             onClick={() => setFilter(value)}
           >{label}</button>)}
         </div>
-        <span className="commitments-count">{filtered.length} التزامات</span>
+        <span className="commitments-count">
+          {filteredEntries.length} {hasDateFilter ? 'دفعات مستحقة' : 'التزامات'}
+        </span>
       </div>
 
-      {loading ? <div className="commitments-loading" role="status">جارٍ تحميل التزاماتك…</div> : filtered.length ? (
+      <div className="commitments-date-bar" role="group" aria-label="فلتر التاريخ حسب موعد الاستحقاق">
+        <label className="commitments-date-field">
+          <span>من تاريخ</span>
+          <input
+            type="date"
+            value={fromDate}
+            onChange={(event) => setFromDate(event.target.value)}
+            data-testid="input-filter-from-date"
+          />
+        </label>
+        <label className="commitments-date-field">
+          <span>إلى تاريخ</span>
+          <input
+            type="date"
+            value={toDate}
+            onChange={(event) => setToDate(event.target.value)}
+            data-testid="input-filter-to-date"
+          />
+        </label>
+        <button
+          type="button"
+          className="commitments-date-reset"
+          onClick={resetFilters}
+          disabled={!hasDateFilter && filter === 'all'}
+          data-testid="button-reset-filters"
+        >
+          <RotateCcw size={14} /> إعادة تعيين
+        </button>
+      </div>
+
+      {loading ? <div className="commitments-loading" role="status">جارٍ تحميل التزاماتك…</div> : filteredEntries.length ? (
         <section className="commitments-list" aria-label="قائمة الالتزامات">
-          {filtered.map((item) => {
-            const dueDate = dueDateForDisplay(item);
+          {filteredEntries.map((entry) => {
+            const { commitment: item, dueDate, isCurrentCycle, isPaid } = entry;
             const days = daysUntil(dueDate);
-            const status = item.isPaid ? 'تم الدفع' : days >= 0 && days <= 3 ? 'قريب خلال 3 أيام' : 'قادم';
-            return <article className="commitment-card" key={item.id} data-testid={`commitment-card-${item.id}`}>
+            const status = isPaid ? 'تم الدفع' : days >= 0 && days <= 3 ? 'قريب خلال 3 أيام' : 'قادم';
+            return <article className="commitment-card" key={entry.key} data-testid={`commitment-card-${item.id}`}>
               <div className="commitment-card-main">
                 <span className="commitment-type">{kindLabels[item.kind]}</span>
                 <h2>{item.name}</h2>
@@ -269,8 +496,8 @@ export function MizanCommitmentsPage(props: Props) {
               </div>
               <div className="commitment-card-end">
                 <strong className="commitment-amount">{money(item.amount)} <small>د.ك شهرياً</small></strong>
-                <span className={`commitment-status${item.isPaid ? ' is-paid' : days >= 0 && days <= 3 ? ' is-soon' : ''}`} aria-label={`الحالة: ${status}`}>
-                  {item.isPaid && <Check size={14} />}{status}
+                <span className={`commitment-status${isPaid ? ' is-paid' : days >= 0 && days <= 3 ? ' is-soon' : ''}`} aria-label={`الحالة: ${status}`}>
+                  {isPaid && <Check size={14} />}{status}
                 </span>
                 <span className="commitment-due-date">{dateLabel(dueDate)}</span>
               </div>
@@ -278,9 +505,11 @@ export function MizanCommitmentsPage(props: Props) {
                 {item.isSample ? <span className="commitment-sample">بيانات تجريبية</span> : <>
                   <button type="button" onClick={() => openEdit(item)} aria-label={`تعديل ${item.name}`} data-testid={`button-edit-commitment-${item.id}`}><Pencil size={15} /> تعديل</button>
                   <button type="button" className="danger" onClick={() => void remove(item)} disabled={busyId === item.id} aria-label={`حذف ${item.name}`} data-testid={`button-delete-commitment-${item.id}`}><Trash2 size={15} /> حذف</button>
-                  <button type="button" className={`mark-paid${item.isPaid ? ' done' : ''}`} onClick={() => void markPaid(item)} disabled={item.isPaid || busyId === item.id} data-testid={`button-mark-paid-${item.id}`}>
-                    <Check size={15} /> {item.isPaid ? 'تم الدفع' : busyId === item.id ? 'جارٍ التحديث…' : 'تم الدفع'}
-                  </button>
+                  {isCurrentCycle && (
+                    <button type="button" className={`mark-paid${isPaid ? ' done' : ''}`} onClick={() => void markPaid(item)} disabled={isPaid || busyId === item.id} data-testid={`button-mark-paid-${item.id}`}>
+                      <Check size={15} /> {isPaid ? 'تم الدفع' : busyId === item.id ? 'جارٍ التحديث…' : 'تم الدفع'}
+                    </button>
+                  )}
                 </>}
               </div>
             </article>;
@@ -288,9 +517,31 @@ export function MizanCommitmentsPage(props: Props) {
         </section>
       ) : <section className="commitments-empty">
         <span className="commitments-empty-icon"><CalendarDays /></span>
-        <h2>{filter === 'all' ? 'لا توجد التزامات حتى الآن' : 'لا توجد التزامات في هذه الفئة'}</h2>
-        <p>{filter === 'all' ? 'أضيفي اشتراكاً أو جمعية أو قسطاً، وسنرتب مواعيده لك.' : 'جرّبي فئة أخرى أو أضيفي التزاماً جديداً.'}</p>
-        {filter === 'all' && <button type="button" className="commitments-add" onClick={openCreate}><Plus size={17} /> أضيفي أول التزام</button>}
+        <h2>
+          {invalidDateRange
+            ? 'نطاق التاريخ غير صالح'
+            : hasDateFilter
+              ? 'لا توجد التزامات مستحقة في هذه الفترة'
+              : filter === 'all'
+                ? 'لا توجد التزامات حتى الآن'
+                : 'لا توجد التزامات في هذه الفئة'}
+        </h2>
+        <p>
+          {invalidDateRange
+            ? 'تأكدي من أن «من تاريخ» يسبق «إلى تاريخ» أو يساويه.'
+            : hasDateFilter
+              ? 'جرّبي تعديل نطاق التاريخ أو إعادة تعيين الفلتر لعرض جميع الالتزامات.'
+              : filter === 'all'
+                ? 'أضيفي اشتراكاً أو جمعية أو قسطاً، وسنرتب مواعيده لك.'
+                : 'جرّبي فئة أخرى أو أضيفي التزاماً جديداً.'}
+        </p>
+        {hasDateFilter || filter !== 'all' ? (
+          <button type="button" className="commitments-add" onClick={resetFilters}>
+            <RotateCcw size={16} /> إعادة تعيين الفلتر
+          </button>
+        ) : (
+          <button type="button" className="commitments-add" onClick={openCreate}><Plus size={17} /> أضيفي أول التزام</button>
+        )}
       </section>}
     </div>
 
@@ -308,12 +559,11 @@ export function MizanCommitmentsPage(props: Props) {
           <FormField control={form.control} name="kind" render={({ field }) => <FormItem><FormLabel>النوع</FormLabel><Select onValueChange={(value) => {
             if (value === 'expense') {
               setShowForm(false);
-              expenseForm.reset({ amount: 0, category: 'food', note: '' });
-              setShowExpenseForm(true);
+              openPersonalExpense();
               return;
             }
             field.onChange(value);
-          }} value={field.value}><FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent><SelectItem value="subscription">اشتراك</SelectItem><SelectItem value="expense">مصروف</SelectItem>{editing?.kind === 'jamiyya' && <SelectItem value="jamiyya">جمعية مسجلة سابقاً</SelectItem>}<SelectItem value="installment">قسط</SelectItem></SelectContent></Select><FormMessage /></FormItem>} />
+          }} value={field.value}><FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent><SelectItem value="subscription">اشتراك</SelectItem><SelectItem value="expense">مصروف شخصي</SelectItem>{editing?.kind === 'jamiyya' && <SelectItem value="jamiyya">جمعية مسجلة سابقاً</SelectItem>}<SelectItem value="installment">قسط</SelectItem></SelectContent></Select><FormMessage /></FormItem>} />
           {selectedKind === 'installment' && <FormField control={form.control} name="remainingInstallments" render={({ field }) => <FormItem><FormLabel>الأشهر المتبقية</FormLabel><FormControl><Input {...field} value={field.value ?? ''} type="number" min="1" max="360" step="1" inputMode="numeric" /></FormControl><FormMessage /></FormItem>} />}
           <div className="mizan-dialog-actions"><button type="button" className="mizan-cancel" onClick={() => setShowForm(false)} disabled={saving}>إلغاء</button><Button type="submit" className="mizan-check" disabled={saving}>{saving ? 'جارٍ الحفظ…' : editing ? 'حفظ التعديل' : 'حفظ الالتزام'}</Button></div>
         </form></Form>
@@ -323,13 +573,16 @@ export function MizanCommitmentsPage(props: Props) {
     {showExpenseForm && <div className="mizan-dialog-backdrop" onClick={() => !saving && setShowExpenseForm(false)}>
       <section className="mizan-dialog" role="dialog" aria-modal="true" aria-labelledby="expense-form-title" onClick={(event) => event.stopPropagation()}>
         <button type="button" className="mizan-dialog-x" onClick={() => setShowExpenseForm(false)} disabled={saving} aria-label="إغلاق">×</button>
-        <h2 id="expense-form-title">تسجيل مصروف</h2>
-        <p>سجّلي مصروف اليوم لتبقى الصورة واضحة.</p>
+        <h2 id="expense-form-title">إضافة مصروف شخصي</h2>
+        <p>يُحفظ ضمن مصاريفك ولا يُحتسب في إجمالي الالتزامات الشهرية.</p>
         <Form {...expenseForm}><form className="mizan-form" onSubmit={expenseForm.handleSubmit(saveExpense)}>
-          <FormField control={expenseForm.control} name="amount" render={({ field }) => <FormItem><FormLabel>المبلغ · د.ك</FormLabel><FormControl><Input {...field} type="number" min="0.01" step="0.01" inputMode="decimal" /></FormControl><FormMessage /></FormItem>} />
-          <FormField control={expenseForm.control} name="category" render={({ field }) => <FormItem><FormLabel>الفئة</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent><SelectItem value="food">أكل</SelectItem><SelectItem value="transport">مواصلات</SelectItem><SelectItem value="shopping">تسوق</SelectItem><SelectItem value="other">أخرى</SelectItem></SelectContent></Select><FormMessage /></FormItem>} />
-          <FormField control={expenseForm.control} name="note" render={({ field }) => <FormItem><FormLabel>ملاحظة <span className="mizan-optional">(اختيارية)</span></FormLabel><FormControl><Input {...field} placeholder="مثال: غداء العمل" /></FormControl><FormMessage /></FormItem>} />
-          <div className="mizan-dialog-actions"><button type="button" className="mizan-cancel" onClick={() => setShowExpenseForm(false)} disabled={saving}>إلغاء</button><Button type="submit" className="mizan-check" disabled={saving}>{saving ? 'جارٍ الحفظ…' : 'حفظ المصروف'}</Button></div>
+          <FormField control={expenseForm.control} name="name" render={({ field }) => <FormItem><FormLabel>اسم المصروف</FormLabel><FormControl><Input {...field} autoFocus maxLength={80} placeholder="مثال: غداء العمل أو قهوة" data-testid="input-personal-expense-name" /></FormControl><FormMessage /></FormItem>} />
+          <div className="mizan-form-row">
+            <FormField control={expenseForm.control} name="amount" render={({ field }) => <FormItem><FormLabel>المبلغ · د.ك</FormLabel><FormControl><Input {...field} type="number" min="0.01" step="0.01" inputMode="decimal" data-testid="input-personal-expense-amount" /></FormControl><FormMessage /></FormItem>} />
+            <FormField control={expenseForm.control} name="spentAt" render={({ field }) => <FormItem><FormLabel>التاريخ</FormLabel><FormControl><Input {...field} type="date" data-testid="input-personal-expense-date" /></FormControl><FormMessage /></FormItem>} />
+          </div>
+          <FormField control={expenseForm.control} name="category" render={({ field }) => <FormItem><FormLabel>التصنيف</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger data-testid="select-personal-expense-category"><SelectValue /></SelectTrigger></FormControl><SelectContent><SelectItem value="food">أكل</SelectItem><SelectItem value="transport">مواصلات</SelectItem><SelectItem value="shopping">تسوق</SelectItem><SelectItem value="other">أخرى</SelectItem></SelectContent></Select><FormMessage /></FormItem>} />
+          <div className="mizan-dialog-actions"><button type="button" className="mizan-cancel" onClick={() => setShowExpenseForm(false)} disabled={saving}>إلغاء</button><Button type="submit" className="mizan-check" disabled={saving} data-testid="button-save-personal-expense">{saving ? 'جارٍ الحفظ…' : 'حفظ المصروف'}</Button></div>
         </form></Form>
       </section>
     </div>}

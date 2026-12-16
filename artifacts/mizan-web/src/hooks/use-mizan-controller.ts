@@ -511,12 +511,15 @@ export function useMizanController(): MizanHomeProps & {
 
     try {
       const category = normalizeExpenseCategory(expense.category);
+      const trimmedName = expense.name.trim() || null;
       const saved = await mizanApiRequest<Expense>('/mizan/expenses', {
         method: 'POST',
         body: {
+          name: trimmedName,
           amount: expense.amount,
+          spentAt: expense.spentAt || null,
           category,
-          note: expense.name.trim() || null,
+          note: trimmedName,
         },
       });
       setAccount((previous) => ({ ...previous, expenses: [saved, ...previous.expenses] }));

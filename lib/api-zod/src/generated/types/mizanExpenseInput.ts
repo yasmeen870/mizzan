@@ -9,10 +9,17 @@ import type { MizanExpenseInputCategory } from './mizanExpenseInputCategory';
 
 export interface MizanExpenseInput {
   /**
+     * @maxLength 80
+     * @nullable
+     */
+  name?: string | null;
+  /**
      * @maximum 1000000
      * @exclusiveMinimum 0
      */
   amount: number;
+  /** @nullable */
+  spentAt?: Date | null;
   category: MizanExpenseInputCategory;
   /**
      * @maxLength 200

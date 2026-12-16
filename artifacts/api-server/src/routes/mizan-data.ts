@@ -561,8 +561,12 @@ router.post("/mizan/expenses", async (req, res): Promise<void> => {
     res.status(400).json({ error: "أدخلي مبلغاً أكبر من صفر واختاري فئة المصروف." });
     return;
   }
+  const explicitName = parsed.data.name?.trim() ?? "";
   const note = parsed.data.note?.trim() ?? "";
-  const name = note || `مصروف ${CATEGORY_LABELS[parsed.data.category]}`;
+  const name = (explicitName || note || `مصروف ${CATEGORY_LABELS[parsed.data.category]}`).slice(0, 80);
+  const spentAt = parsed.data.spentAt
+    ? parsed.data.spentAt.toISOString().slice(0, 10)
+    : riyadhDateKey();
   try {
     const result = await mizanSupabaseRest<DbRow[]>(auth, "expenses?select=*", {
       method: "POST",
@@ -570,7 +574,7 @@ router.post("/mizan/expenses", async (req, res): Promise<void> => {
         user_id: auth.userId,
         name,
         amount: parsed.data.amount,
-        spent_at: riyadhDateKey(),
+        spent_at: spentAt,
         category: parsed.data.category,
         commitment_id: null,
       },

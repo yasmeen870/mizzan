@@ -395,7 +395,7 @@ export function MizanHome(props: MizanHomeProps) {
         <nav className="mizan-nav-capsule" aria-label="التنقل الرئيسي">
           <a href="#greeting-title" aria-current="page" data-testid="link-home">الرئيسية</a>
           <Link href="/commitments" data-testid="link-commitments">التزاماتي</Link>
-          <a href="#mizan-upcoming-title" data-testid="link-payments">الدفعات</a>
+          <a href="#mizan-upcoming-title" data-testid="link-payments">الجمعية</a>
         </nav>
       </div>
       <section className="mizan-greeting" aria-labelledby="greeting-title">

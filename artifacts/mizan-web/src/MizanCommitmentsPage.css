@@ -132,6 +132,11 @@
   font-size: 15px;
 }
 
+.commitments-add-wrap {
+  position: relative;
+  flex: 0 0 auto;
+}
+
 .commitments-add {
   display: inline-flex;
   align-items: center;
@@ -151,6 +156,72 @@
 .commitments-add:hover {
   background: #49634e;
   transform: translateY(-1px);
+}
+
+.commitments-add-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 20;
+  display: grid;
+  gap: 4px;
+  min-width: 245px;
+  padding: 6px;
+  border: 1px solid #3d5a4024;
+  border-radius: 16px;
+  background: #fffdf8;
+  box-shadow: 0 14px 32px #29382b24;
+}
+
+.commitments-add-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--olive, #344c39);
+  text-align: right;
+  font: inherit;
+  cursor: pointer;
+  transition: background 140ms ease;
+}
+
+.commitments-add-menu button:hover {
+  background: #f2efe4;
+}
+
+.commitments-add-menu-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #e6edde;
+  color: var(--olive, #344c39);
+}
+
+.commitments-add-menu-icon.expense {
+  background: #f5ebd4;
+  color: #8f6b24;
+}
+
+.commitments-add-menu button > span:last-child {
+  display: grid;
+  gap: 1px;
+}
+
+.commitments-add-menu strong {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.commitments-add-menu small {
+  color: #7b8778;
+  font-size: 11px;
 }
 
 .commitments-total-card {
@@ -233,6 +304,74 @@
   color: #829080;
   font-size: 12px;
   white-space: nowrap;
+}
+
+.commitments-date-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid #3d5a4018;
+  border-radius: 16px;
+  background: #fffdf7a8;
+}
+
+.commitments-date-field {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 160px;
+  min-width: 145px;
+}
+
+.commitments-date-field span {
+  color: #6b7b6a;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.commitments-date-field input {
+  min-height: 36px;
+  padding: 0 11px;
+  border: 1px solid #3d5a4021;
+  border-radius: 11px;
+  background: #fffdf8;
+  color: var(--olive, #344c39);
+  font: 600 12px 'Tajawal', sans-serif;
+  outline: none;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.commitments-date-field input:focus {
+  border-color: #7a9e7e;
+  box-shadow: 0 0 0 3px #7a9e7e26;
+}
+
+.commitments-date-reset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 13px;
+  border: 1px solid #3d5a4024;
+  border-radius: 999px;
+  background: #fffdf8;
+  color: var(--olive, #344c39);
+  font: 700 12px 'Tajawal', sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 140ms ease, opacity 140ms ease;
+}
+
+.commitments-date-reset:hover:not(:disabled) {
+  background: #edf1e6;
+}
+
+.commitments-date-reset:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .commitments-list {
@@ -503,6 +642,22 @@
   .commitments-filters button {
     flex: 0 0 auto;
     padding: 0 12px;
+  }
+
+  .commitments-date-bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .commitments-date-field {
+    min-width: 0;
+  }
+
+  .commitments-date-reset {
+    grid-column: 1 / -1;
+    width: 100%;
   }
 
   .commitment-card {

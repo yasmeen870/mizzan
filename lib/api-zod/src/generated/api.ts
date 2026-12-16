@@ -323,6 +323,8 @@ export const SetMizanCommitmentPaymentResponse = zod.object({
 /**
  * @summary Record an expense for today
  */
+export const createMizanExpenseBodyNameMax = 80;
+
 export const createMizanExpenseBodyAmountExclusiveMin = 0;
 export const createMizanExpenseBodyAmountMax = 1000000;
 
@@ -331,7 +333,9 @@ export const createMizanExpenseBodyNoteMax = 200;
 
 
 export const CreateMizanExpenseBody = zod.object({
+  "name": zod.string().max(createMizanExpenseBodyNameMax).nullish(),
   "amount": zod.number().gt(createMizanExpenseBodyAmountExclusiveMin).max(createMizanExpenseBodyAmountMax),
+  "spentAt": zod.coerce.date().nullish(),
   "category": zod.enum(['food', 'transport', 'shopping', 'other']),
   "note": zod.string().max(createMizanExpenseBodyNoteMax).nullable()
 })
