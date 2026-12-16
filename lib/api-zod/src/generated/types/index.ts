@@ -41,6 +41,8 @@ export * from './mizanGuestImportInput';
 export * from './mizanJamiyyaDetail';
 export * from './mizanJamiyyaGroup';
 export * from './mizanJamiyyaGroupInput';
+export * from './mizanJamiyyaGroupInputStage';
+export * from './mizanJamiyyaGroupStage';
 export * from './mizanJamiyyaInput';
 export * from './mizanJamiyyaMember';
 export * from './mizanJamiyyaMemberInput';

@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { MizanJamiyyaGroupStage } from './mizanJamiyyaGroupStage';
 
 export interface MizanJamiyyaGroup {
   id: string;
@@ -13,6 +14,14 @@ export interface MizanJamiyyaGroup {
   startsOn: Date;
   ownerName: string;
   memberCount: number;
-  expectedPayout: number;
+  /** @minimum 1 */
+  turnNumber: number;
+  stage: MizanJamiyyaGroupStage;
+  payoutAmount: number;
+  nextPaymentDate: Date;
+  /** @minimum 0 */
+  completedPayments: number;
+  /** @minimum 1 */
+  totalPayments: number;
   canManage: boolean;
 }

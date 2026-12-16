@@ -10,6 +10,7 @@ import type { MizanJamiyyaMemberRole } from './mizanJamiyyaMemberRole';
 export interface MizanJamiyyaMember {
   id: string;
   displayName: string;
+  isOwner: boolean;
   role: MizanJamiyyaMemberRole;
   /** @nullable */
   payoutMonth: Date | null;

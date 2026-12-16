@@ -26,8 +26,8 @@ import {
 const router: IRouter = Router();
 type DbRow = Record<string, unknown>;
 const SAFE_SELECT_COLUMNS: Record<string, string> = {
-  mizan_jamiyya_groups: "id,title,monthly_contribution,starts_on,owner_name,created_at",
-  mizan_jamiyya_members: "id,group_id,display_name,role,payout_month,joined_on,created_at",
+  mizan_jamiyya_groups: "id,title,monthly_contribution,starts_on,owner_name,stage,payout_amount,next_payment_date,completed_payments,total_payments,created_at",
+  mizan_jamiyya_members: "id,group_id,display_name,is_owner,role,payout_month,joined_on,created_at",
   mizan_jamiyya_payments: "group_id,member_id,cycle_month,amount,status,paid_at,created_at,updated_at",
 };
 
@@ -62,6 +62,13 @@ function isMonthStart(value: Date | string): boolean {
   return /^\d{4}-\d{2}-01$/.test(key) && !Number.isNaN(Date.parse(`${key}T00:00:00.000Z`));
 }
 
+function isValidDate(value: Date | string): boolean {
+  const key = dateKey(value);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return false;
+  const date = new Date(`${key}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === key;
+}
+
 function query(table: string, filters: Record<string, string>) {
   return `${table}?${new URLSearchParams({
     select: SAFE_SELECT_COLUMNS[table] ?? "*",
@@ -88,15 +95,20 @@ function jamiyyaError(
     message = "العضو موجود بالفعل أو شهر الاستلام مخصص لعضو آخر.";
   } else if (supabaseError?.code === "22023") {
     status = 400;
-    message = "الشهر يسبق بداية الجمعية أو بداية مشاركة العضو. اختاري شهراً لاحقاً.";
+    message = "راجعي توافق تاريخ الدفعة أو رقم الدور مع إجمالي الدفعات.";
   } else if (supabaseError?.status === 401) {
     message = "انتهت جلسة الدخول. سجّلي الدخول من جديد.";
   } else if (supabaseError?.status === 403 || supabaseError?.code === "42501") {
     status = 403;
     message = "ليس لديك صلاحية لتنفيذ هذا الإجراء.";
-  } else if (supabaseError?.code === "PGRST205" || supabaseError?.code === "PGRST204") {
+  } else if (
+    supabaseError?.code === "PGRST202" ||
+    supabaseError?.code === "PGRST203" ||
+    supabaseError?.code === "PGRST205" ||
+    supabaseError?.code === "PGRST204"
+  ) {
     status = 503;
-    message = "لم يتم إعداد جداول الجمعيات في قاعدة بيانات ميزان بعد.";
+    message = "لم يتم إعداد مخطط الجمعيات في قاعدة بيانات ميزان بعد.";
   } else if (status >= 500) {
     status = 502;
   }
@@ -155,15 +167,29 @@ async function canManageJamiyya(auth: MizanAuthContext, groupId: string): Promis
 
 function groupRecord(group: DbRow, members: DbRow[], canManage: boolean) {
   const contribution = numberValue(group.monthly_contribution);
+  const ownerMember = members.find((member) => member.is_owner === true);
+  const startsOn = dateValue(group.starts_on);
+  const ownerPayoutMonth = ownerMember?.payout_month ? dateValue(ownerMember.payout_month) : startsOn;
+  const startDate = new Date(`${startsOn}T00:00:00.000Z`);
+  const ownerDate = new Date(`${ownerPayoutMonth}T00:00:00.000Z`);
+  const turnNumber = Number.isNaN(startDate.getTime()) || Number.isNaN(ownerDate.getTime())
+    ? 1
+    : Math.max(1, (ownerDate.getUTCFullYear() - startDate.getUTCFullYear()) * 12
+      + ownerDate.getUTCMonth() - startDate.getUTCMonth() + 1);
 
   return {
     id: String(group.id),
     title: String(group.title),
     monthlyContribution: contribution,
-    startsOn: dateValue(group.starts_on),
+    startsOn,
     ownerName: typeof group.owner_name === "string" ? group.owner_name : "منسقة الجمعية",
     memberCount: members.length,
-    expectedPayout: contribution * members.length,
+    turnNumber,
+    stage: group.stage === "completed" || group.stage === "paused" ? group.stage : "ongoing",
+    payoutAmount: numberValue(group.payout_amount),
+    nextPaymentDate: dateValue(group.next_payment_date),
+    completedPayments: numberValue(group.completed_payments),
+    totalPayments: numberValue(group.total_payments),
     canManage,
   };
 }
@@ -172,6 +198,7 @@ function memberRecord(member: DbRow, monthlyPayout: number) {
   return {
     id: String(member.id),
     displayName: String(member.display_name),
+    isOwner: member.is_owner === true,
     role: member.role === "organizer" ? "organizer" as const : "member" as const,
     payoutMonth: member.payout_month ? dateValue(member.payout_month) : null,
     joinedOn: dateValue(member.joined_on),
@@ -179,12 +206,13 @@ function memberRecord(member: DbRow, monthlyPayout: number) {
   };
 }
 
-function memberPayoutAmount(member: DbRow, members: DbRow[], monthlyContribution: number): number {
+function memberPayoutAmount(member: DbRow, members: DbRow[], group: DbRow): number {
+  if (member.is_owner === true) return numberValue(group.payout_amount);
   const payoutMonth = dateValue(member.payout_month);
   const contributors = members.filter(
     (candidate) => dateValue(candidate.joined_on) <= payoutMonth,
   ).length;
-  return monthlyContribution * contributors;
+  return numberValue(group.monthly_contribution) * contributors;
 }
 
 router.get("/mizan/jamiyyas", async (req, res): Promise<void> => {
@@ -219,8 +247,13 @@ router.post("/mizan/jamiyyas", async (req, res): Promise<void> => {
   const auth = await authenticated(req, res);
   if (!auth) return;
   const parsed = CreateMizanJamiyyaGroupBody.safeParse(req.body);
-  if (!parsed.success || !isMonthStart(parsed.data.startsOn)) {
-    res.status(400).json({ error: "أدخلي اسم الجمعية والاشتراك، واختاري أول يوم من شهر البداية." });
+  if (
+    !parsed.success ||
+    !isMonthStart(parsed.data.startsOn) ||
+    !isValidDate(parsed.data.nextPaymentDate) ||
+    dateKey(parsed.data.nextPaymentDate) < dateKey(parsed.data.startsOn)
+  ) {
+    res.status(400).json({ error: "أدخلي تفاصيل الجمعية وتاريخ الدفعة القادمة بشكل صحيح." });
     return;
   }
 
@@ -234,6 +267,12 @@ router.post("/mizan/jamiyyas", async (req, res): Promise<void> => {
           p_title: parsed.data.title.trim(),
           p_monthly_contribution: parsed.data.monthlyContribution,
           p_starts_on: dateKey(parsed.data.startsOn),
+          p_turn_number: parsed.data.turnNumber,
+          p_stage: parsed.data.stage,
+          p_payout_amount: parsed.data.payoutAmount,
+          p_next_payment_date: dateKey(parsed.data.nextPaymentDate),
+          p_completed_payments: parsed.data.completedPayments,
+          p_total_payments: parsed.data.totalPayments,
         },
       },
     );
@@ -312,7 +351,7 @@ router.get("/mizan/jamiyyas/:groupId/cycles/:cycleMonth", async (req, res): Prom
       group: groupPayload,
       members: loaded.members.map((member) => memberRecord(
         member,
-        memberPayoutAmount(member, loaded.members, groupPayload.monthlyContribution),
+        memberPayoutAmount(member, loaded.members, loaded.group),
       )),
       payments,
       cycleMonth,
@@ -357,7 +396,7 @@ router.post("/mizan/jamiyyas/:groupId/members", async (req, res): Promise<void> 
     }
     const inserted = records(await mizanSupabaseRest<DbRow[]>(
       auth,
-      "mizan_jamiyya_members?select=id,group_id,display_name,role,payout_month,joined_on,created_at",
+        "mizan_jamiyya_members?select=id,group_id,display_name,is_owner,role,payout_month,joined_on,created_at",
       {
         method: "POST",
         body: {
@@ -379,11 +418,7 @@ router.post("/mizan/jamiyyas/:groupId/members", async (req, res): Promise<void> 
     }
     const value = memberRecord(
       inserted,
-      memberPayoutAmount(
-        inserted,
-        updatedGroup.members,
-        numberValue(updatedGroup.group.monthly_contribution),
-      ),
+      memberPayoutAmount(inserted, updatedGroup.members, updatedGroup.group),
     );
     if (!CreateMizanJamiyyaMemberResponse.safeParse(value).success) {
       res.status(502).json({ error: "تعذر إضافة العضو بشكل صحيح." });
@@ -450,11 +485,7 @@ router.patch("/mizan/jamiyyas/:groupId/members/:memberId", async (req, res): Pro
     }
     const value = memberRecord(
       updated,
-      memberPayoutAmount(
-        updated,
-        loaded.members,
-        numberValue(loaded.group.monthly_contribution),
-      ),
+      memberPayoutAmount(updated, loaded.members, loaded.group),
     );
     if (!UpdateMizanJamiyyaMemberResponse.safeParse(value).success) {
       res.status(502).json({ error: "تعذر تحديث العضو بشكل صحيح." });

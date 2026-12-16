@@ -720,26 +720,38 @@ components:
         startsOn: { type: string, format: date }
         ownerName: { type: string }
         memberCount: { type: integer }
-        expectedPayout: { type: number }
+        turnNumber: { type: integer, minimum: 1 }
+        stage: { type: string, enum: [ongoing, completed, paused] }
+        payoutAmount: { type: number }
+        nextPaymentDate: { type: string, format: date }
+        completedPayments: { type: integer, minimum: 0 }
+        totalPayments: { type: integer, minimum: 1 }
         canManage: { type: boolean }
-      required: [id, title, monthlyContribution, startsOn, ownerName, memberCount, expectedPayout, canManage]
+      required: [id, title, monthlyContribution, startsOn, ownerName, memberCount, turnNumber, stage, payoutAmount, nextPaymentDate, completedPayments, totalPayments, canManage]
     MizanJamiyyaGroupInput:
       type: object
       properties:
         title: { type: string, minLength: 2, maxLength: 80 }
         monthlyContribution: { type: number, exclusiveMinimum: 0, maximum: 1000000 }
         startsOn: { type: string, format: date }
-      required: [title, monthlyContribution, startsOn]
+        turnNumber: { type: integer, minimum: 1, maximum: 600 }
+        stage: { type: string, enum: [ongoing, completed, paused] }
+        payoutAmount: { type: number, minimum: 0, maximum: 1000000 }
+        nextPaymentDate: { type: string, format: date }
+        completedPayments: { type: integer, minimum: 0, maximum: 600 }
+        totalPayments: { type: integer, minimum: 1, maximum: 600 }
+      required: [title, monthlyContribution, startsOn, turnNumber, stage, payoutAmount, nextPaymentDate, completedPayments, totalPayments]
     MizanJamiyyaMember:
       type: object
       properties:
         id: { type: string, format: uuid }
         displayName: { type: string }
+        isOwner: { type: boolean }
         role: { type: string, enum: [organizer, member] }
         payoutMonth: { type: ["string", "null"], format: date }
         joinedOn: { type: string, format: date }
         payoutAmount: { type: number }
-      required: [id, displayName, role, payoutMonth, joinedOn, payoutAmount]
+      required: [id, displayName, isOwner, role, payoutMonth, joinedOn, payoutAmount]
     MizanJamiyyaMemberInput:
       type: object
       properties:

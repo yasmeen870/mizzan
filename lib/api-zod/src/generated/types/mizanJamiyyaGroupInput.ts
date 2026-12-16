@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { MizanJamiyyaGroupInputStage } from './mizanJamiyyaGroupInputStage';
 
 export interface MizanJamiyyaGroupInput {
   /**
@@ -18,4 +19,26 @@ export interface MizanJamiyyaGroupInput {
      */
   monthlyContribution: number;
   startsOn: Date;
+  /**
+     * @minimum 1
+     * @maximum 600
+     */
+  turnNumber: number;
+  stage: MizanJamiyyaGroupInputStage;
+  /**
+     * @minimum 0
+     * @maximum 1000000
+     */
+  payoutAmount: number;
+  nextPaymentDate: Date;
+  /**
+     * @minimum 0
+     * @maximum 600
+     */
+  completedPayments: number;
+  /**
+     * @minimum 1
+     * @maximum 600
+     */
+  totalPayments: number;
 }

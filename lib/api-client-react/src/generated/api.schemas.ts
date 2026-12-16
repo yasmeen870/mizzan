@@ -211,6 +211,15 @@ export interface MizanJamiyyaInput {
   totalPayments: number;
 }
 
+export type MizanJamiyyaGroupStage = typeof MizanJamiyyaGroupStage[keyof typeof MizanJamiyyaGroupStage];
+
+
+export const MizanJamiyyaGroupStage = {
+  ongoing: 'ongoing',
+  completed: 'completed',
+  paused: 'paused',
+} as const;
+
 export interface MizanJamiyyaGroup {
   id: string;
   title: string;
@@ -218,9 +227,26 @@ export interface MizanJamiyyaGroup {
   startsOn: string;
   ownerName: string;
   memberCount: number;
-  expectedPayout: number;
+  /** @minimum 1 */
+  turnNumber: number;
+  stage: MizanJamiyyaGroupStage;
+  payoutAmount: number;
+  nextPaymentDate: string;
+  /** @minimum 0 */
+  completedPayments: number;
+  /** @minimum 1 */
+  totalPayments: number;
   canManage: boolean;
 }
+
+export type MizanJamiyyaGroupInputStage = typeof MizanJamiyyaGroupInputStage[keyof typeof MizanJamiyyaGroupInputStage];
+
+
+export const MizanJamiyyaGroupInputStage = {
+  ongoing: 'ongoing',
+  completed: 'completed',
+  paused: 'paused',
+} as const;
 
 export interface MizanJamiyyaGroupInput {
   /**
@@ -234,6 +260,28 @@ export interface MizanJamiyyaGroupInput {
      */
   monthlyContribution: number;
   startsOn: string;
+  /**
+     * @minimum 1
+     * @maximum 600
+     */
+  turnNumber: number;
+  stage: MizanJamiyyaGroupInputStage;
+  /**
+     * @minimum 0
+     * @maximum 1000000
+     */
+  payoutAmount: number;
+  nextPaymentDate: string;
+  /**
+     * @minimum 0
+     * @maximum 600
+     */
+  completedPayments: number;
+  /**
+     * @minimum 1
+     * @maximum 600
+     */
+  totalPayments: number;
 }
 
 export type MizanJamiyyaMemberRole = typeof MizanJamiyyaMemberRole[keyof typeof MizanJamiyyaMemberRole];
@@ -247,6 +295,7 @@ export const MizanJamiyyaMemberRole = {
 export interface MizanJamiyyaMember {
   id: string;
   displayName: string;
+  isOwner: boolean;
   role: MizanJamiyyaMemberRole;
   /** @nullable */
   payoutMonth: string | null;

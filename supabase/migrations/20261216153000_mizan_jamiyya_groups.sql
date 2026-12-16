@@ -7,8 +7,15 @@ create table if not exists public.mizan_jamiyya_groups (
   title text not null check (pg_catalog.length(pg_catalog.btrim(title)) between 2 and 80),
   monthly_contribution numeric(12, 2) not null check (monthly_contribution > 0 and monthly_contribution <= 1000000),
   starts_on date not null check (starts_on = pg_catalog.date_trunc('month', starts_on)::date),
+  stage text not null default 'ongoing' check (stage in ('ongoing', 'completed', 'paused')),
+  payout_amount numeric(12, 2) not null check (payout_amount >= 0 and payout_amount <= 1000000),
+  next_payment_date date not null,
+  completed_payments integer not null default 0 check (completed_payments between 0 and 600),
+  total_payments integer not null check (total_payments between 1 and 600),
   created_at timestamptz not null default pg_catalog.now(),
-  updated_at timestamptz not null default pg_catalog.now()
+  updated_at timestamptz not null default pg_catalog.now(),
+  check (completed_payments <= total_payments),
+  check (next_payment_date >= starts_on)
 );
 
 create index if not exists mizan_jamiyya_groups_owner_created_idx
@@ -132,7 +139,13 @@ create trigger mizan_jamiyya_member_month_valid
 create or replace function public.mizan_create_jamiyya_group(
   p_title text,
   p_monthly_contribution numeric,
-  p_starts_on date
+  p_starts_on date,
+  p_turn_number integer,
+  p_stage text,
+  p_payout_amount numeric,
+  p_next_payment_date date,
+  p_completed_payments integer,
+  p_total_payments integer
 )
 returns table (
   id uuid,
@@ -140,6 +153,12 @@ returns table (
   monthly_contribution numeric,
   starts_on date,
   owner_name text,
+  turn_number integer,
+  stage text,
+  payout_amount numeric,
+  next_payment_date date,
+  completed_payments integer,
+  total_payments integer,
   created_at timestamptz
 )
 language plpgsql
@@ -160,7 +179,24 @@ begin
      or p_monthly_contribution <= 0
      or p_monthly_contribution > 1000000
      or p_starts_on is null
-     or p_starts_on <> pg_catalog.date_trunc('month', p_starts_on)::date then
+     or p_starts_on <> pg_catalog.date_trunc('month', p_starts_on)::date
+     or p_turn_number is null
+     or p_turn_number < 1
+     or p_total_payments is null
+     or p_total_payments < 1
+     or p_total_payments > 600
+     or p_turn_number > p_total_payments
+     or p_stage is null
+     or p_stage not in ('ongoing', 'completed', 'paused')
+     or p_payout_amount is null
+     or p_payout_amount < 0
+     or p_payout_amount > 1000000
+     or p_next_payment_date is null
+     or p_next_payment_date < p_starts_on
+     or p_completed_payments is null
+     or p_completed_payments < 0
+     or p_completed_payments > p_total_payments
+     or p_completed_payments > 600 then
     raise exception 'Invalid jamiyya group details' using errcode = '22023';
   end if;
 
@@ -169,13 +205,21 @@ begin
   from public.profiles p
   where p.id = current_user_id;
 
-  insert into public.mizan_jamiyya_groups (owner_id, owner_name, title, monthly_contribution, starts_on)
+  insert into public.mizan_jamiyya_groups (
+    owner_id, owner_name, title, monthly_contribution, starts_on, stage,
+    payout_amount, next_payment_date, completed_payments, total_payments
+  )
   values (
     current_user_id,
     coalesce(nullif(pg_catalog.btrim(owner_profile.display_name), ''), owner_profile.username, 'صاحبة الجمعية'),
     pg_catalog.btrim(p_title),
     p_monthly_contribution,
-    p_starts_on
+    p_starts_on,
+    p_stage,
+    p_payout_amount,
+    p_next_payment_date,
+    p_completed_payments,
+    p_total_payments
   )
   returning * into created_group;
 
@@ -186,7 +230,7 @@ begin
     created_group.id,
     coalesce(nullif(pg_catalog.btrim(owner_profile.display_name), ''), owner_profile.username, 'صاحبة الجمعية'),
     'organizer',
-    p_starts_on,
+    (p_starts_on + ((p_turn_number - 1) * interval '1 month'))::date,
     p_starts_on,
     true
   );
@@ -197,6 +241,12 @@ begin
          created_group.monthly_contribution,
          created_group.starts_on,
          created_group.owner_name,
+         p_turn_number,
+         created_group.stage,
+         created_group.payout_amount,
+         created_group.next_payment_date,
+         created_group.completed_payments,
+         created_group.total_payments,
          created_group.created_at;
 end;
 $$;
@@ -294,9 +344,12 @@ revoke all on public.mizan_jamiyya_groups from public, anon, authenticated;
 revoke all on public.mizan_jamiyya_members from public, anon, authenticated;
 revoke all on public.mizan_jamiyya_payments from public, anon, authenticated;
 
-grant select (id, title, monthly_contribution, starts_on, owner_name, created_at)
+grant select (
+  id, title, monthly_contribution, starts_on, owner_name, stage, payout_amount,
+  next_payment_date, completed_payments, total_payments, created_at
+)
   on public.mizan_jamiyya_groups to authenticated;
-grant select (id, group_id, display_name, role, payout_month, joined_on, created_at)
+grant select (id, group_id, display_name, is_owner, role, payout_month, joined_on, created_at)
   on public.mizan_jamiyya_members to authenticated;
 grant insert (group_id, display_name, payout_month)
   on public.mizan_jamiyya_members to authenticated;
@@ -334,11 +387,11 @@ create policy mizan_jamiyya_payments_select_access
 revoke all on function public.mizan_can_access_jamiyya(uuid) from public, anon;
 revoke all on function public.mizan_can_manage_jamiyya(uuid) from public, anon;
 revoke all on function public.mizan_validate_jamiyya_member_month() from public, anon, authenticated;
-revoke all on function public.mizan_create_jamiyya_group(text, numeric, date) from public, anon;
+revoke all on function public.mizan_create_jamiyya_group(text, numeric, date, integer, text, numeric, date, integer, integer) from public, anon;
 revoke all on function public.mizan_set_jamiyya_payment(uuid, uuid, date, boolean) from public, anon;
 grant execute on function public.mizan_can_access_jamiyya(uuid) to authenticated;
 grant execute on function public.mizan_can_manage_jamiyya(uuid) to authenticated;
-grant execute on function public.mizan_create_jamiyya_group(text, numeric, date) to authenticated;
+grant execute on function public.mizan_create_jamiyya_group(text, numeric, date, integer, text, numeric, date, integer, integer) to authenticated;
 grant execute on function public.mizan_set_jamiyya_payment(uuid, uuid, date, boolean) to authenticated;
 
 commit;
