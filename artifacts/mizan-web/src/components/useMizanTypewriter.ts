@@ -54,7 +54,7 @@ export function useMizanTypewriter(active: boolean) {
       if (characterIndex <= 0) {
         exampleIndex = (exampleIndex + 1) % mizanAiExamples.length;
         erasing = false;
-        timeout = window.setTimeout(tick, 300);
+        timeout = window.setTimeout(tick, 0);
         return;
       }
       timeout = window.setTimeout(tick, 30);
