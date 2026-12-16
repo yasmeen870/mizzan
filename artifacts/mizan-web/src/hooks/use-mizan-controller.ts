@@ -1,10 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import {
-  demoCommitments,
-  demoExpenses,
-  demoJamiyya,
-  demoProfile,
   type Commitment,
   type Expense,
   type Jamiyya,
@@ -298,40 +294,12 @@ export function useMizanController(): MizanHomeProps & {
   }, [handleSession]);
 
   const isAuthenticated = Boolean(user);
-  const guestHasOwnData = guestData.salary !== null ||
-    guestData.commitments.length > 0 ||
-    guestData.expenses.length > 0;
-  const showGuestDemo = !isAuthenticated && !loading && !guestHasOwnData;
-  const profile = isAuthenticated
-    ? account.profile
-    : guestHasOwnData
-      ? { username: 'ضيف', salary: guestData.salary }
-      : showGuestDemo
-        ? demoProfile
-        : null;
-  const commitments = isAuthenticated
-    ? account.commitments
-    : guestHasOwnData
-      ? guestData.commitments
-      : showGuestDemo
-        ? demoCommitments
-        : [];
-  const expenses = isAuthenticated
-    ? account.expenses
-    : guestHasOwnData
-      ? guestData.expenses
-      : showGuestDemo
-        ? demoExpenses
-        : [];
-  const jamiyya = isAuthenticated ? account.jamiyya : showGuestDemo ? demoJamiyya : null;
-  const jamiyyas = isAuthenticated ? account.jamiyyas : jamiyya ? [jamiyya] : [];
-  const previousMonthExpenses = isAuthenticated
-    ? account.previousMonthExpenses
-    : guestHasOwnData
-      ? 0
-      : showGuestDemo
-        ? 210
-        : 0;
+  const profile = isAuthenticated ? account.profile : null;
+  const commitments = isAuthenticated ? account.commitments : [];
+  const expenses = isAuthenticated ? account.expenses : [];
+  const jamiyya = isAuthenticated ? account.jamiyya : null;
+  const jamiyyas = isAuthenticated ? account.jamiyyas : [];
+  const previousMonthExpenses = isAuthenticated ? account.previousMonthExpenses : 0;
 
   const saveSalary = useCallback(async (salary: number) => {
     if (!user || !supabase) {

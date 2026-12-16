@@ -336,6 +336,11 @@ export function MizanCommitmentsPage(props: Props) {
 
   const openPersonalExpense = () => {
     setShowAddMenu(false);
+    if (mode === 'guest') {
+      onOpenAuth('login');
+      setAuthMode('login');
+      return;
+    }
     expenseForm.reset({
       name: '',
       amount: 0,

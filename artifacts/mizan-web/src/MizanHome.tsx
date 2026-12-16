@@ -81,11 +81,6 @@ const expenseCategoryLabels: Record<string, string> = {
   other: 'أخرى',
 };
 const dateText = (date: string) => date ? new Intl.DateTimeFormat('ar-KW-u-nu-latn', { day: 'numeric', month: 'short' }).format(new Date(`${date}T00:00:00`)) : '—';
-const addDays = (days: number) => {
-  const date = new Date();
-  date.setDate(date.getDate() + days);
-  return date.toISOString().slice(0, 10);
-};
 const salarySchema = z.object({ amount: z.coerce.number().positive('أدخلي مبلغاً صحيحاً') });
 const additionalIncomeSchema = z.object({ amount: z.coerce.number().positive('أدخلي مبلغاً صحيحاً') });
 const accountSchema = z.object({
@@ -127,28 +122,6 @@ const jamiyyaSchema = z.object({
   }
 });
 const today = new Date().toISOString().slice(0, 10);
-export const demoCommitments: Commitment[] = [
-  { id: 'demo-netflix', name: 'اشتراك Netflix', kind: 'subscription', amount: 5, dueDate: addDays(3), frequency: 'monthly', isSample: true },
-  { id: 'demo-jamiyya-payment', name: 'مساهمة جمعية الأصدقاء', kind: 'jamiyya', amount: 40, dueDate: addDays(10), frequency: 'monthly', isSample: true },
-  { id: 'demo-phone', name: 'قسط الجوال', kind: 'installment', amount: 200, dueDate: addDays(18), frequency: 'monthly', isSample: true },
-];
-export const demoExpenses: Expense[] = [
-  { id: 'demo-grocery', name: 'مشتريات المنزل', amount: 95, spentAt: today, category: 'المنزل', commitmentId: null, isSample: true },
-  { id: 'demo-transport', name: 'المواصلات', amount: 50, spentAt: today, category: 'تنقل', commitmentId: null, isSample: true },
-  { id: 'demo-lunch', name: 'غداء العمل', amount: 35, spentAt: today, category: 'طعام', commitmentId: null, isSample: true },
-];
-export const demoProfile: Profile = { username: 'سارة', salary: 1000, isSample: true };
-export const demoJamiyya: Jamiyya = {
-  title: 'جمعية الأصدقاء',
-  phaseLabel: 'المرحلة الثانية',
-  turnNumber: 4,
-  payoutAmount: 300,
-  contributionAmount: 40,
-  nextPaymentDate: addDays(10),
-  completedPayments: 5,
-  totalPayments: 10,
-  isSample: true,
-};
 
 function BrandMark({ className = '' }: { className?: string }) {
   return <Scale className={className} strokeWidth={1.65} aria-hidden="true" />;
@@ -198,6 +171,7 @@ export function MizanHome(props: MizanHomeProps) {
   const remaining = (profile?.salary ?? 0) - commitmentsTotal - expensesTotal;
   const dateMonth = new Intl.DateTimeFormat('ar-KW-u-nu-latn', { month: 'long', year: 'numeric' }).format(new Date());
   const displayName = (profile?.displayName?.trim() || profile?.username?.trim() || '');
+  const amountText = (amount: number) => mode === 'guest' ? '—' : money(amount);
   const hasSalary = profile?.salary != null && profile.salary > 0;
   const needsSalarySetup = mode === 'authenticated' && !loading && Boolean(profile) && !hasSalary;
   const salaryForm = useForm<z.infer<typeof salarySchema>>({ resolver: zod4Resolver(salarySchema), defaultValues: { amount: profile?.salary ?? 0 } });
@@ -253,7 +227,7 @@ export function MizanHome(props: MizanHomeProps) {
   return <main className="mizan" dir="rtl" lang="ar">
     <div className="mizan-shell">
       <section className="mizan-greeting" aria-labelledby="greeting-title">
-        <h1 id="greeting-title" data-testid="text-greeting">{displayName ? `${timeGreeting()} ${displayName}` : timeGreeting()}</h1>
+        <h1 id="greeting-title" data-testid="text-greeting">{mode === 'guest' ? 'مساء الخير!' : displayName ? `${timeGreeting()} ${displayName}` : timeGreeting()}</h1>
       </section>
 
       <section className="mizan-balance" aria-label="المتبقي هذا الشهر">
@@ -264,15 +238,15 @@ export function MizanHome(props: MizanHomeProps) {
         </svg>
         <span className="mizan-period">{dateMonth}</span>
         <div className="mizan-eyebrow">المتبقي هذا الشهر</div>
-        <div className="mizan-amount" data-testid="text-remaining-balance">{!hasSalary ? money(0) : money(remaining)}<small>د.ك</small></div>
-        <button type="button" className="mizan-salary-link" onClick={() => { salaryForm.reset({ amount: hasSalary ? (profile?.salary ?? 0) : 0 }); setModal('salary'); }} data-testid="button-edit-salary">
+        <div className="mizan-amount" data-testid="text-remaining-balance">{mode === 'guest' ? '—' : !hasSalary ? money(0) : money(remaining)}{mode === 'authenticated' && <small>د.ك</small>}</div>
+        <button type="button" className="mizan-salary-link" onClick={() => signedAction(() => { salaryForm.reset({ amount: hasSalary ? (profile?.salary ?? 0) : 0 }); setModal('salary'); })} data-testid="button-edit-salary">
           {!hasSalary ? <><Plus size={15} /> أضيفي راتبك</> : <>الراتب الشهري · {money(profile!.salary!)} د.ك <ChevronLeft size={14} /></>}
         </button>
         <div className="mizan-balance-foot">
-          <button type="button" className="mizan-hero-income-btn" onClick={() => { additionalIncomeForm.reset({ amount: 0 }); setModal('income'); }} data-testid="button-hero-add-income">
+          <button type="button" className="mizan-hero-income-btn" onClick={() => signedAction(() => { additionalIncomeForm.reset({ amount: 0 }); setModal('income'); })} data-testid="button-hero-add-income">
             <HandCoins size={16} /> دخل إضافي
           </button>
-          <button type="button" className="mizan-hero-expense-btn" onClick={() => setModal('expense')} data-testid="button-hero-add-expense">
+          <button type="button" className="mizan-hero-expense-btn" onClick={() => signedAction(() => setModal('expense'))} data-testid="button-hero-add-expense">
             <Wallet size={15} /> سجّلي مصروفك
           </button>
         </div>
@@ -323,19 +297,19 @@ export function MizanHome(props: MizanHomeProps) {
             <div className="mizan-outgoing-grid">
               <Link href="/commitments" className="mizan-summary-card mizan-summary-link summary-category-commitments" data-testid="link-commitments-summary">
                 <span className="mizan-summary-title">الالتزامات</span>
-                <span className="mizan-summary-value" data-testid="text-commitments-total">{money(commitmentsTotal)}<small>د.ك</small></span>
+                <span className="mizan-summary-value" data-testid="text-commitments-total">{amountText(commitmentsTotal)}{mode === 'authenticated' && <small>د.ك</small>}</span>
               </Link>
               <Link href="/commitments" className="mizan-summary-card mizan-summary-link summary-category-expenses" data-testid="link-expenses-summary">
                 <span className="mizan-summary-title">المصاريف</span>
-                <span className="mizan-summary-value" data-testid="text-expenses-total">{money(expensesTotal)}<small>د.ك</small></span>
+                <span className="mizan-summary-value" data-testid="text-expenses-total">{amountText(expensesTotal)}{mode === 'authenticated' && <small>د.ك</small>}</span>
               </Link>
               <Link href="/commitments" className="mizan-summary-card mizan-summary-link summary-category-installments" data-testid="link-installments-summary">
                 <span className="mizan-summary-title">الأقساط</span>
-                <span className="mizan-summary-value" data-testid="text-installments-total">{money(installmentsTotal)}<small>د.ك</small></span>
+                <span className="mizan-summary-value" data-testid="text-installments-total">{amountText(installmentsTotal)}{mode === 'authenticated' && <small>د.ك</small>}</span>
               </Link>
               <Link href="/jamiyya" className="mizan-summary-card mizan-summary-link summary-category-jamiyya" data-testid="link-jamiyya-summary">
                 <span className="mizan-summary-title">الجمعية</span>
-                <span className="mizan-summary-value" data-testid="text-jamiyya-contribution">{money(jamiyya?.contributionAmount ?? 0)}<small>د.ك</small></span>
+                <span className="mizan-summary-value" data-testid="text-jamiyya-contribution">{amountText(jamiyya?.contributionAmount ?? 0)}{mode === 'authenticated' && <small>د.ك</small>}</span>
               </Link>
             </div>
           </section>

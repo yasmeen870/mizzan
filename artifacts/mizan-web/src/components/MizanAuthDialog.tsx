@@ -38,6 +38,7 @@ export function MizanAuthDialog({ mode, pending, error, onClose, onModeChange, o
       <button type="button" className="mizan-dialog-x" onClick={onClose} aria-label="إغلاق" data-testid="button-auth-close"><X /></button>
       <div className="mizan-auth-mark"><KeyRound /></div>
       <h2 id="mizan-auth-title">{register ? 'أنشئي حسابك في ميزان' : 'أهلاً بعودتك'}</h2>
+      {!register && <p className="mizan-auth-login-prompt">لازم تسجّل دخول لإضافة بياناتك</p>}
       <Form {...form}>
         <form className="mizan-form" onSubmit={form.handleSubmit((values) => {
           if (register) {
