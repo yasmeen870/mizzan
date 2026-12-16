@@ -300,10 +300,50 @@
   color: #fffdf7;
 }
 
+.commitments-count-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
 .commitments-count {
   color: #829080;
   font-size: 12px;
   white-space: nowrap;
+}
+
+.commitments-date-toggle {
+  display: grid;
+  flex: 0 0 34px;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid #3d5a4024;
+  border-radius: 50%;
+  background: #fffdf8;
+  color: #71816e;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+}
+
+.commitments-date-toggle:hover,
+.commitments-date-toggle:focus-visible {
+  border-color: #7a9e7e80;
+  background: #edf1e6;
+  color: var(--olive, #344c39);
+}
+
+.commitments-date-toggle:focus-visible {
+  outline: 3px solid #7a9e7e45;
+  outline-offset: 2px;
+}
+
+.commitments-date-toggle.has-filter {
+  border-color: #7a9e7e80;
+  background: #e7eee2;
+  color: var(--olive, #344c39);
 }
 
 .commitments-date-bar {
@@ -316,6 +356,10 @@
   border: 1px solid #3d5a4018;
   border-radius: 16px;
   background: #fffdf7a8;
+}
+
+.commitments-date-bar[hidden] {
+  display: none;
 }
 
 .commitments-date-field {

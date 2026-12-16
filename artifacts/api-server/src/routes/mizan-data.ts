@@ -247,8 +247,7 @@ router.get("/mizan/data", async (req, res): Promise<void> => {
       auth,
       query("expenses", {
         user_id: `eq.${supabaseFilter(auth.userId)}`,
-        spent_at: `gte.${currentStart}`,
-        "spent_at.lt": nextStart,
+        and: `(spent_at.gte.${currentStart},spent_at.lt.${nextStart})`,
         order: "spent_at.desc",
       }),
     );
@@ -257,8 +256,7 @@ router.get("/mizan/data", async (req, res): Promise<void> => {
       query("commitment_payments", {
         user_id: `eq.${supabaseFilter(auth.userId)}`,
         status: "eq.paid",
-        due_date: `gte.${currentStart}`,
-        "due_date.lt": nextStart,
+        and: `(due_date.gte.${currentStart},due_date.lt.${nextStart})`,
       }),
     );
     const jamiyyaPromise = mizanSupabaseRest<DbRow[]>(
@@ -288,8 +286,7 @@ router.get("/mizan/data", async (req, res): Promise<void> => {
       auth,
       query("expenses", {
         user_id: `eq.${supabaseFilter(auth.userId)}`,
-        spent_at: `gte.${previousStart}`,
-        "spent_at.lt": currentStart,
+        and: `(spent_at.gte.${previousStart},spent_at.lt.${currentStart})`,
       }),
     ));
 

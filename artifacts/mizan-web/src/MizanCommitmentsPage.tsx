@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'wouter';
-import { CalendarDays, Check, ChevronDown, ChevronLeft, CreditCard, Pencil, Plus, RotateCcw, Trash2, UserRound, Wallet } from 'lucide-react';
+import { CalendarDays, Check, ChevronDown, ChevronLeft, CreditCard, Filter, Pencil, Plus, RotateCcw, Trash2, UserRound, Wallet } from 'lucide-react';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zod4Resolver } from '@/lib/zod-resolver';
@@ -212,6 +212,7 @@ export function MizanCommitmentsPage(props: Props) {
   const [filter, setFilter] = useState<Filter>('all');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
+  const [showDateFilter, setShowDateFilter] = useState(false);
   const [showAddMenu, setShowAddMenu] = useState(false);
   const addMenuRef = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useState<Commitment | null>(null);
@@ -444,12 +445,31 @@ export function MizanCommitmentsPage(props: Props) {
             onClick={() => setFilter(value)}
           >{label}</button>)}
         </div>
-        <span className="commitments-count">
-          {filteredEntries.length} {hasDateFilter ? 'دفعات مستحقة' : 'التزامات'}
-        </span>
+        <div className="commitments-count-controls">
+          <span className="commitments-count">
+            {filteredEntries.length} {hasDateFilter ? 'دفعات مستحقة' : 'التزامات'}
+          </span>
+          <button
+            type="button"
+            className={`commitments-date-toggle${hasDateFilter ? ' has-filter' : ''}`}
+            aria-label={showDateFilter ? 'إخفاء فلتر التاريخ' : 'إظهار فلتر التاريخ'}
+            aria-expanded={showDateFilter}
+            aria-controls="commitments-date-filter"
+            onClick={() => setShowDateFilter((visible) => !visible)}
+            data-testid="button-toggle-date-filter"
+          >
+            <Filter size={16} aria-hidden="true" />
+          </button>
+        </div>
       </div>
 
-      <div className="commitments-date-bar" role="group" aria-label="فلتر التاريخ حسب موعد الاستحقاق">
+      <div
+        id="commitments-date-filter"
+        className="commitments-date-bar"
+        role="group"
+        aria-label="فلتر التاريخ حسب موعد الاستحقاق"
+        hidden={!showDateFilter}
+      >
         <label className="commitments-date-field">
           <span>من تاريخ</span>
           <input
