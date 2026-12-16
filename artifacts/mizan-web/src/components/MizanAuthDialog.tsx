@@ -15,7 +15,6 @@ export type MizanAuthDialogProps = {
   onClose: () => void;
   onModeChange: (mode: AuthMode) => void;
   onSubmit: (username: string, password: string) => void;
-  onGoogle: () => void;
 };
 const schema = z.object({
   username: z.string().trim().toLowerCase().regex(/^[a-z0-9][a-z0-9._-]{2,23}$/, 'استخدم ٣ إلى ٢٤ حرفاً إنجليزياً أو رقماً أو الرموز . _ -'),
@@ -27,7 +26,7 @@ const schema = z.object({
   }
 });
 
-export function MizanAuthDialog({ mode, pending, error, onClose, onModeChange, onSubmit, onGoogle }: MizanAuthDialogProps) {
+export function MizanAuthDialog({ mode, pending, error, onClose, onModeChange, onSubmit }: MizanAuthDialogProps) {
   const form = useForm<z.infer<typeof schema>>({
     resolver: zod4Resolver(schema),
     defaultValues: { username: '', password: '', confirmPassword: '' },
@@ -62,10 +61,6 @@ export function MizanAuthDialog({ mode, pending, error, onClose, onModeChange, o
           <Button type="submit" className="mizan-auth-submit" disabled={pending} data-testid="button-auth-submit">{pending ? <LoaderCircle className="mizan-spin" /> : <>{register ? 'إنشاء الحساب' : 'تسجيل الدخول'}<ArrowLeft /></>}</Button>
         </form>
       </Form>
-      <div className="mizan-auth-divider"><span>أو</span></div>
-      <Button type="button" variant="outline" className="mizan-google-button" onClick={onGoogle} disabled={pending} data-testid="button-google-sign-in">
-        <span className="mizan-google-g" aria-hidden="true">G</span> المتابعة باستخدام Google
-      </Button>
       <div className="mizan-auth-switch"><span>{register ? 'عندك حساب بالفعل؟' : 'جديدة على ميزان؟'}</span><button type="button" onClick={() => onModeChange(register ? 'login' : 'register')} data-testid="button-auth-mode">{register ? 'تسجيل الدخول' : 'إنشاء حساب'}</button></div>
        <div className="mizan-auth-safe"><LockKeyhole /><span>{register ? 'لا يُطلب بريدك الآن؛ احفظي كلمة المرور لأن الاسترداد غير متاح.' : 'بياناتك المالية تبقى خاصة وآمنة.'}</span></div>
     </section>

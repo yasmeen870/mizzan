@@ -855,24 +855,6 @@ export function useMizanController(): MizanHomeProps & {
     }
   }, [refreshAccount]);
 
-  const googleSignIn = useCallback(async () => {
-    if (!supabase) {
-      setAuthError('إعدادات Supabase غير متاحة. أضيفي متغيرات البيئة المطلوبة.');
-      return;
-    }
-    setAuthPending(true);
-    setAuthError(null);
-    const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}`;
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo },
-    });
-    if (error) {
-      setAuthError('تعذر بدء تسجيل الدخول عبر Google. تأكدي من تفعيل مزود Google في Supabase.');
-      setAuthPending(false);
-    }
-  }, []);
-
   const signOut = useCallback(async () => {
     if (!supabase) return;
     const { error } = await supabase.auth.signOut();
@@ -942,7 +924,6 @@ export function useMizanController(): MizanHomeProps & {
     onSaveJamiyyaSummary: (summary) => void saveJamiyyaSummary(summary),
     onRequestJamiyyaAccess: requestJamiyyaAccess,
     onAuthSubmit: submitAuth,
-    onGoogleSignIn: () => void googleSignIn(),
     authPending,
     authError,
   };

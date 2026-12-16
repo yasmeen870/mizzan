@@ -58,7 +58,6 @@ export type MizanHomeProps = {
   onSaveJamiyyaSummary: (summary: Jamiyya) => void;
   onRequestJamiyyaAccess: () => void;
   onAuthSubmit?: (mode: AuthMode, username: string, password: string) => Promise<boolean>;
-  onGoogleSignIn?: () => void;
   authPending?: boolean;
   authError?: string | null;
   previousMonthExpenses?: number;
@@ -139,7 +138,7 @@ export function MizanHome(props: MizanHomeProps) {
     mode, loading, profile, commitments, expenses, jamiyya,
     onOpenAuth, onSignOut, onSaveSalary, onCompleteOnboarding, onUpdateProfile, profileSaving = false,
     onAddCommitment, onAddExpense, onToggleCommitmentPaid,
-    onSaveJamiyyaSummary, onRequestJamiyyaAccess, onAuthSubmit, onGoogleSignIn,
+    onSaveJamiyyaSummary, onRequestJamiyyaAccess, onAuthSubmit,
     authPending = false, authError = null, previousMonthExpenses: suppliedPreviousMonthExpenses,
   } = props;
   const [modal, setModal] = useState<ModalKind>(null);
@@ -550,7 +549,7 @@ export function MizanHome(props: MizanHomeProps) {
        {detailItems.length ? detailItems.map((item) => <div className="mizan-detail-line" key={item.id} data-testid={`detail-${details}-${item.id}`}><span>{item.name}{item.isSample && <small className="mizan-sample-tag">بيانات تجريبية</small>}</span><strong>{money(item.amount)} د.ك</strong></div>) : <div className="mizan-empty mizan-empty-small"><Sparkles /><strong>ما فيه بيانات مسجلة بعد</strong><span>ابدئي بإضافة أول {details === 'commitments' ? 'التزام' : 'مصروف'} لك.</span></div>}
       <button type="button" className="mizan-details-close" onClick={() => setDetails(null)} data-testid="button-close-details-done">تم</button>
     </section></div>}
-    {authMode && <MizanAuthDialog mode={authMode} pending={authPending} error={authError} onClose={() => setAuthMode(null)} onModeChange={(next) => { setAuthMode(next); onOpenAuth(next); }} onSubmit={async (username, password) => { const signedIn = await onAuthSubmit?.(authMode, username, password); if (signedIn) setAuthMode(null); }} onGoogle={() => onGoogleSignIn?.()} />}
+    {authMode && <MizanAuthDialog mode={authMode} pending={authPending} error={authError} onClose={() => setAuthMode(null)} onModeChange={(next) => { setAuthMode(next); onOpenAuth(next); }} onSubmit={async (username, password) => { const signedIn = await onAuthSubmit?.(authMode, username, password); if (signedIn) setAuthMode(null); }} />}
     <MizanAiAssistant
       open={assistantOpen}
       onOpenChange={setAssistantOpen}

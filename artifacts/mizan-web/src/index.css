@@ -642,10 +642,6 @@
 .mizan-spin { animation:mizan-spin .9s linear infinite; }
 @keyframes mizan-spin { to { transform:rotate(360deg); } }
 .mizan-auth-error { margin:0!important;padding:9px 11px;border-radius:10px;background:#b66f5b18;color:var(--terra)!important;font-size:11px!important; }
-.mizan-auth-divider { display:flex;align-items:center;gap:12px;margin:15px 0;color:#3d5a4078;font-size:10px; }
-.mizan-auth-divider:before,.mizan-auth-divider:after { content:"";height:1px;flex:1;background:#3d5a4019; }
-.mizan-google-button { width:100%;min-height:44px;border:1px solid #3d5a4022;border-radius:12px;background:#fffdf9;color:var(--olive);font:600 12px 'Tajawal',sans-serif; }
-.mizan-google-g { display:grid;place-items:center;width:18px;height:18px;border:1px solid #3d5a4022;border-radius:50%;background:var(--cream);font:700 12px Georgia,serif; }
 .mizan-auth-switch { display:flex;justify-content:center;gap:5px;margin-top:17px;color:#3d5a409e;font-size:11px; }
 .mizan-auth-switch button { padding:0;border:0;background:none;color:var(--olive);font:700 11px 'Tajawal',sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer; }
 .mizan-auth-safe { display:flex;justify-content:center;align-items:center;gap:5px;margin-top:17px;padding-top:13px;border-top:1px solid #3d5a4014;color:#3d5a4080;font-size:9px; }

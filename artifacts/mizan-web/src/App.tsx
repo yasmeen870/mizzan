@@ -50,7 +50,6 @@ function MizanAccountRoute() {
       onSignOut={controller.onSignOut}
       onOpenAuth={controller.onOpenAuth}
       onAuthSubmit={controller.onAuthSubmit}
-      onGoogleSignIn={controller.onGoogleSignIn}
       authPending={controller.authPending}
       authError={controller.authError}
     />

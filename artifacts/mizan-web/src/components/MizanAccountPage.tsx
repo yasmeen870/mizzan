@@ -40,7 +40,6 @@ type MizanAccountPageProps = {
   onSignOut: () => void;
   onOpenAuth: (mode: AuthMode) => void;
   onAuthSubmit?: (mode: AuthMode, username: string, password: string) => Promise<boolean>;
-  onGoogleSignIn?: () => void;
   authPending?: boolean;
   authError?: string | null;
 };
@@ -74,7 +73,6 @@ export function MizanAccountPage({
   onSignOut,
   onOpenAuth,
   onAuthSubmit,
-  onGoogleSignIn,
   authPending = false,
   authError = null,
 }: MizanAccountPageProps) {
@@ -666,10 +664,6 @@ export function MizanAccountPage({
             const ok = await onAuthSubmit(authMode, nextUsername, nextPassword);
             if (ok) setAuthMode(null);
             return ok;
-          }}
-          onGoogle={() => {
-            setAuthMode(null);
-            onGoogleSignIn?.();
           }}
         />
       )}
