@@ -552,7 +552,7 @@
 .mizan-balance-foot-brand { display:inline-flex;align-items:center;gap:7px; }
 .mizan-hero-expense-btn { display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 16px;border:0;border-radius:12px;background:var(--gold);color:#243827;font:700 12px 'Tajawal',sans-serif;cursor:pointer;box-shadow:0 6px 16px #18291b33;transition:transform .16s ease,background .16s ease; }
 .mizan-hero-expense-btn:hover { transform:translateY(-1px);background:#d5af59; }
-.mizan-payment.paid { border-color:#7a9e7e47;background:#7a9e7e12; }
+.mizan-payment.paid { border-color:#a9c4a6;background:#e8f0e6; }
 .mizan-payment.paid .mizan-payment-icon { background:#7a9e7e2b;color:var(--olive); }
 .mizan-pay-toggle { margin-top:4px;padding:3px 9px;border:1px solid #3d5a402b;border-radius:999px;background:#fffdf8;color:var(--olive);font:700 10px 'Tajawal',sans-serif;cursor:pointer;transition:background .16s ease; }
 .mizan-pay-toggle:hover { background:#7a9e7e1f; }

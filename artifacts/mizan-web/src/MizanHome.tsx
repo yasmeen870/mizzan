@@ -499,7 +499,7 @@ export function MizanHome(props: MizanHomeProps) {
                 <div className="mizan-payment-main">
                   <strong>{item.name}{item.isSample && <small className="mizan-sample-tag">عينة</small>}</strong>
                   <span>
-                    {dateText(item.dueDate)} · {item.isPaid ? 'مدفوع' : days < 0 ? `متأخرة ${Math.abs(days)} يوم` : days === 0 ? 'مستحقة اليوم' : `متبقي ${days} يوم`}
+                    {dateText(item.dueDate)} · {item.isPaid ? 'مدفوعة ✓' : days < 0 ? `متأخرة ${Math.abs(days)} يوم` : days === 0 ? 'مستحقة اليوم' : `متبقي ${days} يوم`}
                     {item.remainingInstallments != null && ` · باقي ${item.remainingInstallments} قسط`}
                   </span>
                 </div>
@@ -512,7 +512,7 @@ export function MizanHome(props: MizanHomeProps) {
                       onClick={() => void onToggleCommitmentPaid(item)}
                       data-testid={`button-toggle-paid-${item.id}`}
                     >
-                      {item.isPaid ? 'مدفوع ✓' : 'تم الدفع'}
+                      {item.isPaid ? 'تراجع' : 'سجّل الدفع'}
                     </button>
                   ) : (
                     <span className="mizan-status">{item.frequency === 'monthly' ? 'شهري' : 'مرة واحدة'}</span>
