@@ -182,7 +182,6 @@ export function MizanOnboarding({
                 autoComplete="given-name"
                 data-testid="input-onboarding-name"
               />
-              <p className="mizan-ob-hint">سيظهر هذا الاسم في الترحيب اليومي ومع المستشار الذكي.</p>
             </div>
           )}
 
@@ -198,7 +197,6 @@ export function MizanOnboarding({
                 autoComplete="email"
                 data-testid="input-onboarding-email"
               />
-              <p className="mizan-ob-hint">نستخدمه لتذكيرك بالمواعيد</p>
             </div>
           )}
 
@@ -218,7 +216,6 @@ export function MizanOnboarding({
                 />
                 <span>د.ك</span>
               </div>
-              <p className="mizan-ob-hint">صافي الراتب الشهري بالدينار الكويتي لحساب المتبقي بدقة.</p>
             </div>
           )}
 
@@ -236,7 +233,6 @@ export function MizanOnboarding({
                 placeholder="رقم من 1 إلى 31 (مثلاً 25)"
                 data-testid="input-onboarding-salary-day"
               />
-              <p className="mizan-ob-hint">يساعدك ميزان على ترتيب مواعيد دفعاتك حول يوم نزول الراتب.</p>
             </div>
           )}
 

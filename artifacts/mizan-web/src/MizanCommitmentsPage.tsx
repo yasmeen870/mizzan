@@ -388,9 +388,7 @@ export function MizanCommitmentsPage(props: Props) {
 
       <section className="commitments-intro">
         <div>
-          <span className="mizan-kicker">تنظيم الشهر</span>
           <h1>التزاماتي</h1>
-          <p>{profile?.displayName || profile?.username ? `مرحباً ${profile.displayName || profile.username}، ` : ''}تابعي مواعيد الدفع ومبالغ الالتزامات في مكان واحد.</p>
         </div>
         <div className="commitments-add-wrap" ref={addMenuRef}>
           <button
@@ -407,17 +405,11 @@ export function MizanCommitmentsPage(props: Props) {
             <div className="commitments-add-menu" role="menu" aria-label="خيارات الإضافة">
               <button type="button" role="menuitem" onClick={openCreate} data-testid="menu-add-commitment">
                 <span className="commitments-add-menu-icon"><CreditCard size={16} /></span>
-                <span>
-                  <strong>التزام شهري</strong>
-                  <small>اشتراك أو قسط متكرر</small>
-                </span>
+                <span><strong>التزام شهري</strong></span>
               </button>
               <button type="button" role="menuitem" onClick={openPersonalExpense} data-testid="menu-add-personal-expense">
                 <span className="commitments-add-menu-icon expense"><Wallet size={16} /></span>
-                <span>
-                  <strong>مصروف شخصي</strong>
-                  <small>يُحفظ في المصاريف وليس الالتزامات</small>
-                </span>
+                <span><strong>مصروف شخصي</strong></span>
               </button>
             </div>
           )}
@@ -427,7 +419,6 @@ export function MizanCommitmentsPage(props: Props) {
       <section className="commitments-total-card" aria-label="إجمالي الالتزامات الشهرية">
         <span><CreditCard size={19} /> إجمالي الالتزامات الشهرية</span>
         <strong>{money(monthlyTotal)} <small>د.ك</small></strong>
-        <p>تُخصم الالتزامات الشهرية والمصاريف المسجلة من راتبك لحساب المتبقي.</p>
       </section>
 
       <div className="commitments-toolbar">
@@ -546,15 +537,6 @@ export function MizanCommitmentsPage(props: Props) {
                 ? 'لا توجد التزامات حتى الآن'
                 : 'لا توجد التزامات في هذه الفئة'}
         </h2>
-        <p>
-          {invalidDateRange
-            ? 'تأكدي من أن «من تاريخ» يسبق «إلى تاريخ» أو يساويه.'
-            : hasDateFilter
-              ? 'جرّبي تعديل نطاق التاريخ أو إعادة تعيين الفلتر لعرض جميع الالتزامات.'
-              : filter === 'all'
-                ? 'أضيفي اشتراكاً أو جمعية أو قسطاً، وسنرتب مواعيده لك.'
-                : 'جرّبي فئة أخرى أو أضيفي التزاماً جديداً.'}
-        </p>
         {hasDateFilter || filter !== 'all' ? (
           <button type="button" className="commitments-add" onClick={resetFilters}>
             <RotateCcw size={16} /> إعادة تعيين الفلتر
@@ -569,9 +551,8 @@ export function MizanCommitmentsPage(props: Props) {
       <section className="mizan-dialog" role="dialog" aria-modal="true" aria-labelledby="commitment-form-title" onClick={(event) => event.stopPropagation()}>
         <button type="button" className="mizan-dialog-x" onClick={() => setShowForm(false)} disabled={saving} aria-label="إغلاق">×</button>
         <h2 id="commitment-form-title">{editing ? 'تعديل الالتزام' : 'إضافة التزام'}</h2>
-        <p>أدخلي بيانات الالتزام الشهري ويوم الدفع.</p>
         <Form {...form}><form className="mizan-form" onSubmit={form.handleSubmit(save)}>
-          <FormField control={form.control} name="name" render={({ field }) => <FormItem><FormLabel>اسم الالتزام</FormLabel><FormControl><Input {...field} autoFocus maxLength={80} placeholder="مثال: اشتراك النادي" /></FormControl><FormMessage /></FormItem>} />
+          <FormField control={form.control} name="name" render={({ field }) => <FormItem><FormLabel>اسم الالتزام</FormLabel><FormControl><Input {...field} autoFocus maxLength={80} /></FormControl><FormMessage /></FormItem>} />
           <div className="mizan-form-row">
             <FormField control={form.control} name="amount" render={({ field }) => <FormItem><FormLabel>المبلغ الشهري · د.ك</FormLabel><FormControl><Input {...field} type="number" min="0.01" step="0.01" inputMode="decimal" /></FormControl><FormMessage /></FormItem>} />
             <FormField control={form.control} name="paymentDay" render={({ field }) => <FormItem><FormLabel>يوم الدفع · ١ إلى ٢٨</FormLabel><FormControl><Input {...field} type="number" min="1" max="28" step="1" inputMode="numeric" /></FormControl><FormMessage /></FormItem>} />
@@ -594,9 +575,8 @@ export function MizanCommitmentsPage(props: Props) {
       <section className="mizan-dialog" role="dialog" aria-modal="true" aria-labelledby="expense-form-title" onClick={(event) => event.stopPropagation()}>
         <button type="button" className="mizan-dialog-x" onClick={() => setShowExpenseForm(false)} disabled={saving} aria-label="إغلاق">×</button>
         <h2 id="expense-form-title">إضافة مصروف شخصي</h2>
-        <p>يُحفظ ضمن مصاريفك ولا يُحتسب في إجمالي الالتزامات الشهرية.</p>
         <Form {...expenseForm}><form className="mizan-form" onSubmit={expenseForm.handleSubmit(saveExpense)}>
-          <FormField control={expenseForm.control} name="name" render={({ field }) => <FormItem><FormLabel>اسم المصروف</FormLabel><FormControl><Input {...field} autoFocus maxLength={80} placeholder="مثال: غداء العمل أو قهوة" data-testid="input-personal-expense-name" /></FormControl><FormMessage /></FormItem>} />
+          <FormField control={expenseForm.control} name="name" render={({ field }) => <FormItem><FormLabel>اسم المصروف</FormLabel><FormControl><Input {...field} autoFocus maxLength={80} data-testid="input-personal-expense-name" /></FormControl><FormMessage /></FormItem>} />
           <div className="mizan-form-row">
             <FormField control={expenseForm.control} name="amount" render={({ field }) => <FormItem><FormLabel>المبلغ · د.ك</FormLabel><FormControl><Input {...field} type="number" min="0.01" step="0.01" inputMode="decimal" data-testid="input-personal-expense-amount" /></FormControl><FormMessage /></FormItem>} />
             <FormField control={expenseForm.control} name="spentAt" render={({ field }) => <FormItem><FormLabel>التاريخ</FormLabel><FormControl><Input {...field} type="date" data-testid="input-personal-expense-date" /></FormControl><FormMessage /></FormItem>} />

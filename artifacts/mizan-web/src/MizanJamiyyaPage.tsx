@@ -101,6 +101,7 @@ const valuesFromRecord = (record: MizanJamiyyaRecord): JamiyyaFormValues => ({
 export function MizanJamiyyaPage({ mode, userId, onOpenAuth }: Props) {
   const queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
   const canLoad = mode === 'authenticated' && Boolean(userId);
@@ -126,6 +127,13 @@ export function MizanJamiyyaPage({ mode, userId, onOpenAuth }: Props) {
     form.reset(jamiyya ? valuesFromRecord(jamiyya) : emptyValues());
     setActionError('');
     setDialogOpen(true);
+  };
+
+  const openMemberNamesForm = () => {
+    openForm();
+    window.requestAnimationFrame(() => {
+      document.querySelector<HTMLTextAreaElement>('[data-testid="input-member-names"]')?.focus();
+    });
   };
 
   const dismissNotice = () => setNotice('');
@@ -166,11 +174,8 @@ export function MizanJamiyyaPage({ mode, userId, onOpenAuth }: Props) {
       <JamiyyaHeader />
       <section className="mj-guest">
         <span className="mj-guest-mark"><LockKeyhole /></span>
-        <span className="mizan-kicker">بياناتك خاصة</span>
-        <h1>رتّبي جمعية واحدة بسهولة</h1>
-        <p>سجّلي الدخول لحفظ ملخص الجمعية وأسماء أعضائها. الأسماء لا ترتبط بحسابات أخرى.</p>
+        <h1>جمعيتي</h1>
         <Link href="/account" onClick={() => onOpenAuth('login')} className="mj-primary" data-testid="link-jamiyya-login">تسجيل الدخول <ArrowLeft size={17} /></Link>
-        <small>لا تتم تحويلات مالية داخل ميزان.</small>
       </section>
     </div>
   </main>;
@@ -180,9 +185,7 @@ export function MizanJamiyyaPage({ mode, userId, onOpenAuth }: Props) {
       <JamiyyaHeader />
       <section className="mj-intro">
         <div>
-          <span className="mizan-kicker">ملخص خاص بحسابك</span>
           <h1>جمعيتي</h1>
-          <p>احفظي بيانات الجمعية واكتبي أسماء أعضائها، اسماً في كل سطر.</p>
         </div>
         <button className="mj-primary" type="button" onClick={openForm} data-testid="button-edit-jamiyya">
           {jamiyya ? <><Plus size={17} /> تعديل الملخص</> : <><CirclePlus size={17} /> إضافة جمعية</>}
@@ -193,49 +196,58 @@ export function MizanJamiyyaPage({ mode, userId, onOpenAuth }: Props) {
       {actionError && !dialogOpen && <div className="mj-error" role="alert" data-testid="status-jamiyya-action-error">{actionError}<button type="button" onClick={() => setActionError('')} aria-label="إغلاق" data-testid="button-dismiss-error"><X size={15} /></button></div>}
 
       {dataQuery.isLoading ? <section className="mj-list-skeleton" role="status" aria-label="جارٍ تحميل ملخص الجمعية" data-testid="status-jamiyya-loading"><i /><i /><i /></section>
-        : dataQuery.isError ? <section className="mj-state-card mj-state-error" role="alert" data-testid="status-jamiyya-error"><ShieldCheck /><h2>تعذر تحميل ملخص الجمعية</h2><p>تحققي من اتصالك ثم أعيدي المحاولة.</p><button type="button" onClick={() => void dataQuery.refetch()} data-testid="button-retry-jamiyya">إعادة المحاولة</button></section>
+        : dataQuery.isError ? <section className="mj-state-card mj-state-error" role="alert" data-testid="status-jamiyya-error"><ShieldCheck /><h2>تعذر تحميل ملخص الجمعية</h2><button type="button" onClick={() => void dataQuery.refetch()} data-testid="button-retry-jamiyya">إعادة المحاولة</button></section>
           : !jamiyya ? <section className="mj-state-card mj-empty" data-testid="status-jamiyya-empty">
             <span className="mj-empty-icon"><HandCoins /></span>
-            <span className="mj-kicker">ابدئي بخطوة بسيطة</span>
             <h2>لا يوجد ملخص جمعية محفوظ</h2>
-            <p>أدخلي بيانات الجمعية وأسماء الأعضاء يدوياً. يمكنك تعديلها لاحقاً.</p>
             <button className="mj-primary" type="button" onClick={openForm} data-testid="button-create-first-jamiyya"><CirclePlus size={18} /> إنشاء الملخص</button>
           </section>
-            : <section className="mj-detail mj-summary" aria-labelledby="mj-summary-title">
-              <div className="mj-detail-top">
-                <div><span className="mj-kicker">{jamiyya.phaseLabel}</span><h2 id="mj-summary-title">{jamiyya.title}</h2><p>بداية الجمعية: {formatMonth(jamiyya.startsOn)}</p></div>
-                <button className="mj-secondary-action" type="button" onClick={openForm} data-testid="button-edit-saved-jamiyya">تعديل البيانات</button>
-              </div>
-              <div className="mj-metrics">
-                <article><span>المساهمة الشهرية</span><strong>{formatMoney(jamiyya.contributionAmount)} <small>د.ك</small></strong></article>
-                <article className="mj-payout"><span>مبلغ الاستلام المسجل</span><strong>{formatMoney(jamiyya.payoutAmount)} <small>د.ك</small></strong><p>الدور {jamiyya.turnNumber}</p></article>
-                <article><span>موعد الدفعة القادمة</span><strong className="mj-date-value">{formatDate(jamiyya.nextPaymentDate)}</strong></article>
-              </div>
-              <div className="mj-group-summary" aria-label="ملخص الدفعات">
-                <article><span>المرحلة</span><strong>{jamiyya.phaseLabel}</strong></article>
-                <article><span>شهر البداية</span><strong>{formatMonth(jamiyya.startsOn)}</strong></article>
-                <article><span>الدفعات المكتملة</span><strong>{jamiyya.completedPayments} من {jamiyya.totalPayments}</strong></article>
-              </div>
-              <div className="mj-disclosure" role="note"><ShieldCheck size={16} /><span>هذا ملخص الجمعية وأسماء أعضائها فقط. لا يسجل حالة الدفع لكل عضو، ولا ترتبط الأسماء بحسابات ميزان.</span></div>
-              <section className="mj-members" aria-labelledby="mj-members-title">
-                <div className="mj-section-heading"><div><span className="mj-kicker">{jamiyya.memberNames.length} أسماء</span><h3 id="mj-members-title">أعضاء الجمعية</h3></div><button className="mj-outline-action" type="button" onClick={openForm} data-testid="button-edit-member-names"><Users size={15} /> تعديل الأسماء</button></div>
-                {jamiyya.memberNames.length > 0 ? <ol className="mj-name-list">{jamiyya.memberNames.map((name, index) => <li key={`${name}-${index}`}><span>{String(index + 1).padStart(2, '0')}</span><strong>{name}</strong></li>)}</ol>
-                  : <div className="mj-member-empty"><Users /><strong>لم تتم إضافة أسماء بعد</strong><span>اختاري تعديل البيانات واكتبي اسماً في كل سطر.</span></div>}
-              </section>
-            </section>}
+             : <button className="mj-summary-card" type="button" onClick={() => setDetailsOpen(true)} data-testid="card-jamiyya-summary">
+               <span className="mj-summary-heading"><strong>{jamiyya.title}</strong><span>{jamiyya.phaseLabel} · {formatMonth(jamiyya.startsOn)}</span></span>
+               <span className="mj-summary-contribution"><strong>{formatMoney(jamiyya.contributionAmount)}</strong><small>د.ك / شهرياً</small></span>
+               <span className="mj-summary-turn">دورك الشهر {jamiyya.turnNumber}</span>
+               <span className="mj-summary-date">{formatDate(jamiyya.nextPaymentDate)}</span>
+               <span className="mj-segments" aria-label={`${jamiyya.memberNames.length} أعضاء`} data-testid="status-jamiyya-progress">
+                 {jamiyya.memberNames.map((_, index) => <i key={index} className={index + 1 === jamiyya.turnNumber ? 'turn' : index < jamiyya.completedPayments ? 'paid' : ''} />)}
+               </span>
+             </button>}
 
-      <footer className="mj-footer"><ShieldCheck size={15} /><span>ميزان مساحة للتخطيط المالي، وليس خدمة تحويل أموال.</span><Link href="/">العودة إلى الرئيسية <ChevronLeft size={14} /></Link></footer>
+      <footer className="mj-footer"><Link href="/">العودة إلى الرئيسية <ChevronLeft size={14} /></Link></footer>
     </div>
+
+    {detailsOpen && jamiyya && <div className="mj-panel-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setDetailsOpen(false); }}>
+      <section className="mj-details-panel" role="dialog" aria-modal="true" aria-labelledby="mj-summary-title" data-testid="panel-jamiyya-details">
+        <div className="mj-panel-actions">
+          <button className="mj-secondary-action" type="button" onClick={() => { setDetailsOpen(false); openForm(); }} data-testid="button-edit-saved-jamiyya">تعديل البيانات</button>
+          <button className="mj-outline-action" type="button" onClick={() => { setDetailsOpen(false); openMemberNamesForm(); }} data-testid="button-edit-member-names">تعديل الأسماء</button>
+          <button className="mj-panel-close" type="button" onClick={() => setDetailsOpen(false)} aria-label="إغلاق التفاصيل" data-testid="button-close-jamiyya-details"><X size={18} /></button>
+        </div>
+        <div className="mj-panel-title">
+          <h2 id="mj-summary-title">{jamiyya.title}</h2>
+          <p>{jamiyya.phaseLabel} · {formatMonth(jamiyya.startsOn)}</p>
+        </div>
+        <div className="mj-panel-values">
+          <div><span>المساهمة</span><strong>{formatMoney(jamiyya.contributionAmount)} <small>د.ك</small></strong></div>
+          <div><span>مبلغ الاستلام</span><strong>{formatMoney(jamiyya.payoutAmount)} <small>د.ك</small></strong></div>
+          <div><span>الدفعة القادمة</span><strong>{formatDate(jamiyya.nextPaymentDate)}</strong></div>
+        </div>
+        <h3 className="mj-panel-members-title">أعضاء الجمعية</h3>
+        <ol className="mj-name-list" aria-label="أعضاء الجمعية">
+          {jamiyya.memberNames.map((name, index) => <li key={`${name}-${index}`} className={index + 1 === jamiyya.turnNumber ? 'is-turn' : ''} data-testid={`row-jamiyya-member-${index}`}>
+            <span>{String(index + 1).padStart(2, '0')}</span><strong>{name}</strong>
+          </li>)}
+        </ol>
+      </section>
+    </div>}
 
     {dialogOpen && <div className="mj-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saveJamiyya.isPending) setDialogOpen(false); }}>
       <section className="mj-dialog mj-dialog-group" role="dialog" aria-modal="true" aria-labelledby="mj-dialog-title">
         <button type="button" className="mj-dialog-close" onClick={() => setDialogOpen(false)} aria-label="إغلاق" disabled={saveJamiyya.isPending} data-testid="button-close-jamiyya-dialog"><X size={18} /></button>
         <span className="mj-kicker">{jamiyya ? 'تحديث البيانات' : 'جمعية جديدة'}</span>
         <h2 id="mj-dialog-title">{jamiyya ? 'تعديل ملخص الجمعية' : 'إنشاء ملخص الجمعية'}</h2>
-        <p>أدخلي بيانات الجمعية وأسماء أعضائها يدوياً.</p>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(submitForm)} className="mj-form mj-form-grid">
-            <FormField control={form.control} name="title" render={({ field }) => <FormItem className="mj-form-span-all"><FormLabel>اسم الجمعية</FormLabel><FormControl><Input {...field} maxLength={80} placeholder="مثال: جمعية العائلة" data-testid="input-group-title" /></FormControl><FormMessage /></FormItem>} />
+            <FormField control={form.control} name="title" render={({ field }) => <FormItem className="mj-form-span-all"><FormLabel>اسم الجمعية</FormLabel><FormControl><Input {...field} maxLength={80} data-testid="input-group-title" /></FormControl><FormMessage /></FormItem>} />
             <FormField control={form.control} name="turnNumber" render={({ field }) => <FormItem><FormLabel>رقم دورك</FormLabel><FormControl><Input {...field} type="number" min="1" max="600" step="1" inputMode="numeric" data-testid="input-group-turn-number" /></FormControl><FormMessage /></FormItem>} />
             <FormField control={form.control} name="phaseLabel" render={({ field }) => <FormItem><FormLabel>المرحلة</FormLabel><FormControl><select {...field} data-testid="select-group-stage"><option value="مستمرة">مستمرة</option><option value="مكتملة">مكتملة</option><option value="متوقفة">متوقفة</option>{jamiyya && !['مستمرة', 'مكتملة', 'متوقفة'].includes(jamiyya.phaseLabel) && <option value={jamiyya.phaseLabel}>{jamiyya.phaseLabel}</option>}</select></FormControl><FormMessage /></FormItem>} />
             <FormField control={form.control} name="contributionAmount" render={({ field }) => <FormItem><FormLabel>المساهمة الشهرية · د.ك</FormLabel><FormControl><Input {...field} type="number" min="0" max="1000000" step="0.01" inputMode="decimal" data-testid="input-group-contribution" /></FormControl><FormMessage /></FormItem>} />
@@ -244,8 +256,7 @@ export function MizanJamiyyaPage({ mode, userId, onOpenAuth }: Props) {
             <FormField control={form.control} name="completedPayments" render={({ field }) => <FormItem><FormLabel>دفعات مكتملة</FormLabel><FormControl><Input {...field} type="number" min="0" max="600" step="1" inputMode="numeric" data-testid="input-group-completed-payments" /></FormControl><FormMessage /></FormItem>} />
             <FormField control={form.control} name="totalPayments" render={({ field }) => <FormItem><FormLabel>إجمالي الدفعات</FormLabel><FormControl><Input {...field} type="number" min="1" max="600" step="1" inputMode="numeric" data-testid="input-group-total-payments" /></FormControl><FormMessage /></FormItem>} />
             <FormField control={form.control} name="startsOn" render={({ field }) => <FormItem className="mj-form-span-all"><FormLabel>شهر بداية الجمعية</FormLabel><FormControl><Input {...field} type="month" data-testid="input-group-start-month" /></FormControl><FormMessage /></FormItem>} />
-            <FormField control={form.control} name="memberNamesText" render={({ field }) => <FormItem className="mj-form-span-all"><FormLabel>أسماء أعضاء الجمعية</FormLabel><FormControl><textarea {...field} rows={6} maxLength={8500} placeholder={'اكتبي اسماً في كل سطر\nمثال:\nنورة\nسارة'} data-testid="input-member-names" /></FormControl><span className="mj-textarea-help">حتى 100 اسم، بدون أسماء مستخدمين أو دعوات.</span><FormMessage /></FormItem>} />
-            <div className="mj-form-hint mj-form-span-all">هذه البيانات تحفظ كملخص واحد خاص بحسابك في جدول mizan_jamiyyah.</div>
+            <FormField control={form.control} name="memberNamesText" render={({ field }) => <FormItem className="mj-form-span-all"><FormLabel>أسماء أعضاء الجمعية</FormLabel><FormControl><textarea {...field} rows={6} maxLength={8500} data-testid="input-member-names" /></FormControl><FormMessage /></FormItem>} />
             {actionError && <p className="mj-dialog-error mj-form-span-all" role="alert" data-testid="status-dialog-error">{actionError}</p>}
             <div className="mj-form-span-all"><DialogActions onCancel={() => setDialogOpen(false)} pending={saveJamiyya.isPending} testId="button-save-group" label={jamiyya ? 'حفظ التعديلات' : 'إنشاء الجمعية'} /></div>
           </form>

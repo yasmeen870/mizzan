@@ -37,9 +37,7 @@ export function MizanAuthDialog({ mode, pending, error, onClose, onModeChange, o
     <section className="mizan-dialog mizan-auth-dialog" role="dialog" aria-modal="true" aria-labelledby="mizan-auth-title" dir="rtl" data-testid="dialog-auth">
       <button type="button" className="mizan-dialog-x" onClick={onClose} aria-label="إغلاق" data-testid="button-auth-close"><X /></button>
       <div className="mizan-auth-mark"><KeyRound /></div>
-      <span className="mizan-kicker">مساحتك المالية</span>
       <h2 id="mizan-auth-title">{register ? 'أنشئي حسابك في ميزان' : 'أهلاً بعودتك'}</h2>
-      <p>{register ? 'حسابك يجمع تفاصيل التزاماتك ويخلي صورتك المالية قريبة.' : 'دخولك يفتح لك ملخصاتك ومتابعة الجمعية.'}</p>
       <Form {...form}>
         <form className="mizan-form" onSubmit={form.handleSubmit((values) => {
           if (register) {

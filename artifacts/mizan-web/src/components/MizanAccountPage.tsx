@@ -228,9 +228,6 @@ export function MizanAccountPage({
               <UserRound size={22} aria-hidden="true" />
             </div>
             <h1>حسابي في ميزان</h1>
-            <p>
-              سجّلي الدخول أو أنشئي حساباً جديداً لعرض بياناتك الشخصية، وتحديث راتبك الشهري، والتحكم في إعدادات الأمان والتنبيهات.
-            </p>
             <div className="mizan-acc-guest-actions">
               <button
                 type="button"
@@ -319,7 +316,6 @@ export function MizanAccountPage({
                       </div>
                       <div>
                         <h2 id="profile-info-heading">البيانات الشخصية والراتب</h2>
-                        <p>تُستخدم هذه البيانات في لوحة ميزان وحسابات المستشار الذكي.</p>
                       </div>
                     </div>
                   </div>
@@ -345,7 +341,7 @@ export function MizanAccountPage({
 
                       <div className="mizan-acc-field">
                         <label htmlFor="acc-email">
-                          البريد الإلكتروني <small>(اختياري — للتذكير بالمواعيد)</small>
+                          البريد الإلكتروني (اختياري)
                         </label>
                         <input
                           id="acc-email"
@@ -468,7 +464,6 @@ export function MizanAccountPage({
                       </div>
                       <div>
                         <h2 id="security-heading">الأمان وتغيير كلمة المرور</h2>
-                        <p>كلمة المرور مشفّرة بالكامل ولا تُعرض أو تُخزّن كنص ظاهر.</p>
                       </div>
                     </div>
                   </div>
@@ -561,7 +556,6 @@ export function MizanAccountPage({
                       </div>
                       <div>
                         <h2 id="notifications-heading">التنبيهات والإشعارات</h2>
-                        <p>تحكّمي في التذكيرات التي تهمك كل شهر.</p>
                       </div>
                     </div>
                   </div>
@@ -570,7 +564,6 @@ export function MizanAccountPage({
                     <div className="mizan-acc-toggle-row">
                       <div className="mizan-acc-toggle-copy">
                         <strong>تذكير بمواعيد الدفعات القادمة</strong>
-                        <span>إشعار قبل استحقاق الأقساط والاشتراكات.</span>
                       </div>
                       <button
                         type="button"
@@ -587,7 +580,6 @@ export function MizanAccountPage({
                     <div className="mizan-acc-toggle-row">
                       <div className="mizan-acc-toggle-copy">
                         <strong>تذكير يوم نزول الراتب</strong>
-                        <span>تنبيه لطيف لمراجعة خطة الشهر عند نزول راتبك.</span>
                       </div>
                       <button
                         type="button"
@@ -604,7 +596,6 @@ export function MizanAccountPage({
                     <div className="mizan-acc-toggle-row">
                       <div className="mizan-acc-toggle-copy">
                         <strong>ملخص المصاريف الشهري</strong>
-                        <span>مقارنة هادئة لمصاريفك في نهاية كل شهر.</span>
                       </div>
                       <button
                         type="button"
@@ -628,7 +619,6 @@ export function MizanAccountPage({
                       </div>
                       <div>
                         <h2 id="session-heading">الجلسة وتسجيل الخروج</h2>
-                        <p>يمكنك تسجيل الخروج بأمان من هذا الجهاز في أي وقت.</p>
                       </div>
                     </div>
                   </div>

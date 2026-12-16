@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useLocation } from 'wouter';
-import { Bell, CalendarDays, Check, ChevronLeft, CircleHelp, CreditCard, HandCoins, LockKeyhole, LogIn, Plus, Scale, ShieldCheck, Sparkles, UserCog, Wallet, X } from 'lucide-react';
+import { Bell, CalendarDays, Check, ChevronLeft, CircleHelp, LogIn, Plus, Scale, Sparkles, UserCog, Wallet, X } from 'lucide-react';
 import { MizanAuthDialog, type AuthMode } from './components/MizanAuthDialog';
 import { MizanOnboarding, type OnboardingPayload } from './components/MizanOnboarding';
 import { useMizanTypewriter } from './components/useMizanTypewriter';
@@ -156,15 +156,14 @@ export function MizanHome(props: MizanHomeProps) {
     mode, loading, profile, commitments, expenses, jamiyya,
     onOpenAuth, onSignOut, onSaveSalary, onCompleteOnboarding, onUpdateProfile, profileSaving = false,
     onAddCommitment, onAddExpense, onToggleCommitmentPaid,
-    onSaveJamiyyaSummary, onRequestJamiyyaAccess, onAuthSubmit,
-    authPending = false, authError = null, previousMonthExpenses: suppliedPreviousMonthExpenses,
+    onSaveJamiyyaSummary, onAuthSubmit,
+    authPending = false, authError = null,
     assistantOpen = false, onOpenAssistant,
   } = props;
   const [modal, setModal] = useState<ModalKind>(null);
   const [authMode, setAuthMode] = useState<AuthMode | null>(null);
   const [teaserPromptFocused, setTeaserPromptFocused] = useState(false);
   const { text: teaserPrompt, reducedMotion: teaserReducedMotion } = useMizanTypewriter(!assistantOpen && !teaserPromptFocused);
-  const [details, setDetails] = useState<'commitments' | 'expenses' | null>(null);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
   const [formSaving, setFormSaving] = useState(false);
   const [, setLocation] = useLocation();
@@ -188,22 +187,18 @@ export function MizanHome(props: MizanHomeProps) {
     [linkedPaidAmount, monthlyCommitments],
   );
   const sortedPayments = useMemo(
-    () => commitments.slice().sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 5),
+    () => commitments.slice().sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 3),
+    [commitments],
+  );
+  const installmentsTotal = useMemo(
+    () => commitments.filter((item) => item.kind === 'installment').reduce((sum, item) => sum + item.amount, 0),
     [commitments],
   );
   const remaining = (profile?.salary ?? 0) - commitmentsTotal - expensesTotal;
-  const previousMonthExpenses = suppliedPreviousMonthExpenses ?? (mode === 'guest' ? 210 : 0);
-  const changePercent = previousMonthExpenses ? Math.round(((previousMonthExpenses - expensesTotal) / previousMonthExpenses) * 100) : 0;
   const dateMonth = new Intl.DateTimeFormat('ar-KW', { month: 'long', year: 'numeric' }).format(new Date());
   const displayName = (profile?.displayName?.trim() || profile?.username?.trim() || '');
   const hasSalary = profile?.salary != null && profile.salary > 0;
   const needsSalarySetup = mode === 'authenticated' && !loading && Boolean(profile) && !hasSalary;
-  const detailItems = details === 'commitments' ? monthlyCommitments : currentMonthExpenses;
-  const jamiyyaProgressSegments = jamiyya ? Math.min(Math.max(jamiyya.totalPayments, 1), 12) : 0;
-  const completedProgressSegments = jamiyya
-    ? Math.round((jamiyya.completedPayments / Math.max(jamiyya.totalPayments, 1)) * jamiyyaProgressSegments)
-    : 0;
-
   const salaryForm = useForm<z.infer<typeof salarySchema>>({ resolver: zod4Resolver(salarySchema), defaultValues: { amount: profile?.salary ?? 0 } });
   const accountForm = useForm<z.infer<typeof accountSchema>>({
     resolver: zod4Resolver(accountSchema),
@@ -275,19 +270,16 @@ export function MizanHome(props: MizanHomeProps) {
       </div>
       <section className="mizan-greeting" aria-labelledby="greeting-title">
         <h1 id="greeting-title" data-testid="text-greeting">{displayName ? `${timeGreeting()} ${displayName}` : timeGreeting()}</h1>
-        <p>نظرة هادئة وواضحة على أموالك هذا الشهر.</p>
       </section>
 
       <section className="mizan-balance" aria-label="المتبقي هذا الشهر">
         <span className="mizan-period">{dateMonth}</span>
         <div className="mizan-eyebrow">المتبقي هذا الشهر</div>
         <div className="mizan-amount" data-testid="text-remaining-balance">{!hasSalary ? money(0) : money(remaining)}<small>د.ك</small></div>
-        <div className="mizan-balance-note">{!hasSalary ? 'ابدئي براتبك، وميزان يوضح لك الصورة خطوة بخطوة.' : 'هذا المتبقي بعد خصم التزاماتك ومصاريفك المسجّلة.'}</div>
         <button type="button" className="mizan-salary-link" onClick={() => { salaryForm.reset({ amount: hasSalary ? (profile?.salary ?? 0) : 0 }); setModal('salary'); }} data-testid="button-edit-salary">
           {!hasSalary ? <><Plus size={15} /> أضيفي راتبك</> : <>الراتب الشهري · {money(profile!.salary!)} د.ك <ChevronLeft size={14} /></>}
         </button>
         <div className="mizan-balance-foot">
-          <div className="mizan-balance-foot-brand"><BrandMark /><span>خطوة بخطوة، نظّمي أموالك بثقة</span></div>
           <button type="button" className="mizan-hero-expense-btn" onClick={() => setModal('expense')} data-testid="button-hero-add-expense">
             <Wallet size={15} /> سجّلي مصروفك
           </button>
@@ -300,7 +292,6 @@ export function MizanHome(props: MizanHomeProps) {
           <div>
             <span className="mizan-kicker">مساعدك المالي</span>
             <h2 id="mizan-ai-teaser-title">المستشار الذكي</h2>
-            <p>اسأل عن شراء جديد أو التزاماتك ومصاريفك، واكتب بالطريقة واللهجة اللي تريحك.</p>
           </div>
         </div>
         <button
@@ -326,61 +317,38 @@ export function MizanHome(props: MizanHomeProps) {
         <section className="mizan-onboarding" aria-labelledby="mizan-onboarding-title" data-testid="section-first-setup">
           <div className="mizan-onboarding-intro">
             <span className="mizan-onboarding-mark"><BrandMark /></span>
-            <div><span className="mizan-kicker">خطوتك الأولى</span><h2 id="mizan-onboarding-title">أهلاً بك في ميزان</h2><p>نجمع التزاماتك ومصاريفك في مكان واحد، لتعرفي كم يتبقى لك كل شهر.</p></div>
+            <div><h2 id="mizan-onboarding-title">أهلاً بك في ميزان</h2></div>
           </div>
-          <div className="mizan-onboarding-preview"><span>المتبقي الشهري المبدئي</span><strong>{money(0)} <small>د.ك</small></strong><small>يبدأ من صفر ويتحدث بعد إدخال راتبك.</small></div>
+          <div className="mizan-onboarding-preview"><span>المتبقي الشهري</span><strong>{money(0)} <small>د.ك</small></strong></div>
           <Form {...salaryForm}><form className="mizan-onboarding-form" onSubmit={salaryForm.handleSubmit((values) => onSaveSalary(values.amount))}>
             <FormField control={salaryForm.control} name="amount" render={({ field }) => <FormItem><FormLabel>صافي الراتب الشهري · د.ك</FormLabel><FormControl><Input {...field} type="number" min="0.01" step="0.01" inputMode="decimal" placeholder="مثال: 850" data-testid="input-onboarding-salary" /></FormControl><FormMessage /></FormItem>} />
-            <p>اكتبي المبلغ الذي يصل لحسابك بعد الاستقطاعات.</p>
             <Button type="submit" className="mizan-onboarding-save" data-testid="button-onboarding-save">حفظ ومتابعة</Button>
           </form></Form>
-          <div className="mizan-onboarding-steps" aria-label="الخطوات التالية">
-            <div className="mizan-onboarding-step"><span>١</span><div><b>أضيفي التزاماتك</b><small>الاشتراكات والأقساط والجمعية</small></div><CreditCard /></div>
-            <div className="mizan-onboarding-step"><span>٢</span><div><b>سجّلي مصاريفك</b><small>لتعرفي كم بقي معك</small></div><Wallet /></div>
-          </div>
         </section>
       ) : <>
-        {(profile?.isSample || jamiyya?.isSample || commitments.some((item) => item.isSample) || expenses.some((item) => item.isSample)) && <div className="mizan-sample-banner" role="note" data-testid="status-sample-data"><Sparkles /><span>بعض الأرقام المعروضة بيانات تجريبية للتوضيح.</span><b>عينة</b></div>}
         <div className="mizan-columns">
-          <section className="mizan-overview" aria-labelledby="mizan-overview-title">
-            <div className="mizan-section-head"><h2 id="mizan-overview-title">نظرة شاملة على أموالك الخارجة</h2></div>
+          <section className="mizan-overview" aria-label="ملخص الشهر">
             <div className="mizan-outgoing-grid">
-              <article className="mizan-summary-card">
-                <div className="mizan-summary-top">
-                  <span className="mizan-summary-title">التزاماتي</span>
-                  <div className="mizan-summary-top-actions">
-                    <button type="button" className="mizan-summary-add" onClick={() => signedAction(() => setModal('commitment'))} data-testid="button-add-commitment"><Plus size={13} /> إضافة</button>
-                    <span className="mizan-summary-icon"><CreditCard /></span>
-                  </div>
-                </div>
-                <button className="mizan-summary-details" type="button" onClick={() => setDetails('commitments')} aria-label="عرض تفاصيل التزاماتي" data-testid="button-commitments-details">
-                  <div className="mizan-summary-value" data-testid="text-commitments-total">{money(commitmentsTotal)}<small>د.ك</small></div>
-                  <div className="mizan-summary-caption">مبالغ متوقعة شهرياً</div><ChevronLeft className="mizan-summary-open" />
-                </button>
-              </article>
-              <article className="mizan-summary-card">
-                <div className="mizan-summary-top">
-                  <span className="mizan-summary-title">مصاريفي</span>
-                  <div className="mizan-summary-top-actions">
-                    <button type="button" className="mizan-summary-add" onClick={() => setModal('expense')} data-testid="button-add-expense"><Plus size={13} /> إضافة</button>
-                    <span className="mizan-summary-icon"><Wallet /></span>
-                  </div>
-                </div>
-                <button className="mizan-summary-details" type="button" onClick={() => setDetails('expenses')} aria-label="عرض تفاصيل مصاريفي" data-testid="button-expenses-details">
-                  <div className="mizan-summary-value" data-testid="text-expenses-total">{money(expensesTotal)}<small>د.ك</small></div>
-                  <div className="mizan-summary-caption">مبالغ فعلية</div><ChevronLeft className="mizan-summary-open" />
-                </button>
-              </article>
-            </div>
-            <div className="mizan-chart-card" role="img" aria-label={`مقارنة الالتزامات ${money(commitmentsTotal)} دينار والمصاريف ${money(expensesTotal)} دينار`}>
-              <h3 className="mizan-chart-title">مقارنة هذا الشهر</h3>
-              <div className="mizan-chart-row"><div className="mizan-chart-labels"><span>الالتزامات المتوقعة</span><strong>{money(commitmentsTotal)} د.ك</strong></div><div className="mizan-chart-track"><div className="mizan-chart-fill" style={{ width: `${commitmentsTotal / Math.max(commitmentsTotal, expensesTotal, 1) * 100}%` }} /></div></div>
-              <div className="mizan-chart-row"><div className="mizan-chart-labels"><span>المصاريف الفعلية</span><strong>{money(expensesTotal)} د.ك</strong></div><div className="mizan-chart-track"><div className="mizan-chart-fill expenses" style={{ width: `${expensesTotal / Math.max(commitmentsTotal, expensesTotal, 1) * 100}%` }} /></div></div>
-              <p className="mizan-chart-note">الدفعة المسجلة كمصروف تُحتسب مرة واحدة ضمن المصاريف الفعلية.</p>
+              <Link href="/commitments" className="mizan-summary-card mizan-summary-link" data-testid="link-commitments-summary">
+                <span className="mizan-summary-title">الالتزامات</span>
+                <span className="mizan-summary-value" data-testid="text-commitments-total">{money(commitmentsTotal)}<small>د.ك</small></span>
+              </Link>
+              <Link href="/commitments" className="mizan-summary-card mizan-summary-link" data-testid="link-expenses-summary">
+                <span className="mizan-summary-title">المصاريف</span>
+                <span className="mizan-summary-value" data-testid="text-expenses-total">{money(expensesTotal)}<small>د.ك</small></span>
+              </Link>
+              <Link href="/commitments" className="mizan-summary-card mizan-summary-link" data-testid="link-installments-summary">
+                <span className="mizan-summary-title">الأقساط</span>
+                <span className="mizan-summary-value" data-testid="text-installments-total">{money(installmentsTotal)}<small>د.ك</small></span>
+              </Link>
+              <Link href="/jamiyya" className="mizan-summary-card mizan-summary-link" data-testid="link-jamiyya-summary">
+                <span className="mizan-summary-title">الجمعية</span>
+                <span className="mizan-summary-value" data-testid="text-jamiyya-contribution">{money(jamiyya?.contributionAmount ?? 0)}<small>د.ك</small></span>
+              </Link>
             </div>
           </section>
           <section className="mizan-upcoming" aria-labelledby="mizan-upcoming-title">
-            <div className="mizan-section-head"><h2 id="mizan-upcoming-title">الدفعات القادمة</h2><span className="mizan-viewall">مرتبة حسب الموعد</span></div>
+            <div className="mizan-section-head"><h2 id="mizan-upcoming-title">الدفعات القادمة</h2><Link className="mizan-viewall" href="/commitments" data-testid="link-upcoming-view-all">عرض الكل</Link></div>
             {sortedPayments.length ? <div className="mizan-payment-list">{sortedPayments.map((item) => {
               const days = Math.ceil((new Date(`${item.dueDate}T00:00:00`).getTime() - new Date(`${today}T00:00:00`).getTime()) / 86_400_000);
               const urgency = item.isPaid ? 'paid' : days < 0 ? 'late' : days === 0 ? 'today' : days <= 3 ? 'soon' : '';
@@ -409,35 +377,17 @@ export function MizanHome(props: MizanHomeProps) {
                   )}
                 </div>
               </article>;
-            })}</div> : <div className="mizan-empty"><CalendarDays /><strong>ما عندك دفعات قريبة</strong><span>أضيفي التزاماتك عشان نرتّب مواعيدها هنا.</span></div>}
-            <div className="mizan-footnote"><ShieldCheck /><span>قراراتك المالية، على راحتك</span></div>
+            })}</div> : <div className="mizan-empty"><CalendarDays /><strong>ما عندك دفعات قريبة</strong></div>}
           </section>
         </div>
-        <section className="mizan-jamiyya" aria-labelledby="mizan-jamiyya-title" data-testid="section-jamiyya">
-           <div className="mizan-jamiyya-intro"><span className="mizan-jamiyya-symbol"><HandCoins /></span><div><div className="mizan-kicker">التزام جماعي</div><h2 id="mizan-jamiyya-title">الجمعية</h2><p>تابعي دورك ومواعيد مساهمتك بسهولة.</p></div><Link href="/jamiyya" className="mizan-jamiyya-edit" data-testid="link-manage-jamiyyas">إدارة جمعياتي <ChevronLeft /></Link></div>
-          {jamiyya ? <div className="mizan-jamiyya-content">
-            <div className="mizan-jamiyya-title-row"><div><h3>{jamiyya.title}</h3><span>{jamiyya.phaseLabel}{jamiyya.isSample ? ' · عينة' : ''}</span></div><span className="mizan-jamiyya-turn">دورك الشهر {money(jamiyya.turnNumber)}</span></div>
-            <div className="mizan-jamiyya-metrics"><div><small>مبلغ الاستلام</small><strong>{money(jamiyya.payoutAmount)} <i>د.ك</i></strong></div><div><small>المساهمة الشهرية</small><strong>{money(jamiyya.contributionAmount)} <i>د.ك</i></strong></div><div><small>الدفعة القادمة</small><strong>{dateText(jamiyya.nextPaymentDate)}</strong></div></div>
-            <div className="mizan-progress-label"><span>التقدم في الجمعية</span><span>{jamiyya.completedPayments} من {jamiyya.totalPayments}</span></div><div className="mizan-progress" role="img" aria-label={`اكتملت ${jamiyya.completedPayments} من ${jamiyya.totalPayments} دفعات`} data-testid="status-jamiyya-progress">{Array.from({ length: jamiyyaProgressSegments }, (_, index) => <i key={index} className={index < completedProgressSegments ? 'complete' : ''} />)}</div>
-            <button type="button" className="mizan-jamiyya-edit" onClick={() => { signedAction(() => { jamiyyaForm.reset(jamiyya); setModal('jamiyya'); }); }} data-testid="button-edit-jamiyya">تعديل الملخص <ChevronLeft /></button>
-          </div> : <div className="mizan-jamiyya-empty"><span>معلومات الجمعية تساعدك على التخطيط للدفعة القادمة.</span><button type="button" onClick={() => { if (mode === 'guest') { onRequestJamiyyaAccess(); auth('login'); } else { jamiyyaForm.reset({ title: '', phaseLabel: '', turnNumber: 1, payoutAmount: 0, contributionAmount: 0, nextPaymentDate: today, completedPayments: 0, totalPayments: 10 }); setModal('jamiyya'); } }} data-testid="button-jamiyya-access">{mode === 'guest' ? <><LockKeyhole /> سجّلي الدخول لعرض الجمعية</> : <><Plus /> أضيفي ملخص الجمعية</>}</button></div>}
-        </section>
-        <section className="mizan-monthly-card" aria-labelledby="mizan-monthly-title">
-          <div className="mizan-monthly-heading"><div><h2 id="mizan-monthly-title">مقارنة شهرية</h2><p>مصاريفك الفعلية هذا الشهر مقارنة بالشهر الماضي</p></div><span className="mizan-monthly-change">{previousMonthExpenses === 0 ? 'لا توجد بيانات سابقة' : changePercent >= 0 ? `انخفاض ${changePercent}%` : `ارتفاع ${Math.abs(changePercent)}%`}</span></div>
-          <div className="mizan-monthly-bars" role="img" aria-label={`مصاريف هذا الشهر ${money(expensesTotal)} دينار، والشهر الماضي ${money(previousMonthExpenses)} دينار`}>
-            <div className="mizan-monthly-row"><div className="mizan-monthly-label"><span>{dateMonth} · هذا الشهر</span><strong>{money(expensesTotal)} د.ك</strong></div><div className="mizan-chart-track"><div className="mizan-chart-fill mizan-month-current" style={{ width: `${previousMonthExpenses > 0 ? Math.min(expensesTotal / previousMonthExpenses * 100, 100) : 0}%` }} /></div></div>
-            <div className="mizan-monthly-row"><div className="mizan-monthly-label"><span>الشهر الماضي</span><strong>{money(previousMonthExpenses)} د.ك</strong></div><div className="mizan-chart-track"><div className="mizan-chart-fill mizan-month-previous" style={{ width: previousMonthExpenses > 0 ? '100%' : '0%' }} /></div></div>
-          </div>
-          <p className="mizan-monthly-note">{previousMonthExpenses === 0 ? 'تظهر المقارنة بعد تسجيل مصاريف الشهر الماضي.' : changePercent >= 0 ? <>وفّرتِ {money(previousMonthExpenses - expensesTotal)} د.ك مقارنة بالشهر الماضي.</> : <>زادت مصاريفك {money(expensesTotal - previousMonthExpenses)} د.ك مقارنة بالشهر الماضي.</>}</p>
-        </section>
       </>}
     </div>
 
     {modal && <div className="mizan-dialog-backdrop" onClick={closeModal}>
       <section className="mizan-dialog" role="dialog" aria-modal="true" aria-labelledby="mizan-dialog-title" onClick={(event) => event.stopPropagation()} data-testid={`dialog-${modal}`}>
         <button type="button" className="mizan-dialog-x" onClick={closeModal} aria-label="إغلاق" data-testid="button-close-dialog"><X /></button>
-        {modal === 'salary' && <><h2 id="mizan-dialog-title">راتبك الشهري</h2><p>اختياري — يساعدك على فهم المتبقي بعد الالتزامات والمصاريف.</p><Form {...salaryForm}><form onSubmit={salaryForm.handleSubmit((values) => { onSaveSalary(values.amount); closeModal(); })} className="mizan-form"><FormField control={salaryForm.control} name="amount" render={({ field }) => <FormItem><FormLabel>الراتب بالدينار الكويتي</FormLabel><FormControl><Input {...field} type="number" min="0" step="0.01" inputMode="decimal" data-testid="input-salary" /></FormControl><FormMessage /></FormItem>} /><FormActions close={closeModal} /></form></Form></>}
-        {modal === 'commitment' && <><h2 id="mizan-dialog-title">إضافة التزام</h2><p>أضيفي اشتراكاً أو جمعية أو قسطاً شهرياً.</p><Form {...commitmentForm}><form onSubmit={commitmentForm.handleSubmit(async (values) => {
+        {modal === 'salary' && <><h2 id="mizan-dialog-title">راتبك الشهري</h2><Form {...salaryForm}><form onSubmit={salaryForm.handleSubmit((values) => { onSaveSalary(values.amount); closeModal(); })} className="mizan-form"><FormField control={salaryForm.control} name="amount" render={({ field }) => <FormItem><FormLabel>الراتب بالدينار الكويتي</FormLabel><FormControl><Input {...field} type="number" min="0" step="0.01" inputMode="decimal" data-testid="input-salary" /></FormControl><FormMessage /></FormItem>} /><FormActions close={closeModal} /></form></Form></>}
+        {modal === 'commitment' && <><h2 id="mizan-dialog-title">إضافة التزام</h2><Form {...commitmentForm}><form onSubmit={commitmentForm.handleSubmit(async (values) => {
           setFormSaving(true);
           const dueDate = `${today.slice(0, 7)}-${String(values.paymentDay).padStart(2, '0')}`;
           try {
@@ -470,7 +420,7 @@ export function MizanHome(props: MizanHomeProps) {
           {commitmentKind === 'installment' && <FormField control={commitmentForm.control} name="remainingInstallments" render={({ field }) => <FormItem><FormLabel>الأشهر المتبقية</FormLabel><FormControl><Input {...field} value={field.value ?? ''} type="number" min="1" max="360" step="1" inputMode="numeric" data-testid="input-commitment-remaining-months" /></FormControl><FormMessage /></FormItem>} />}
           <FormActions close={closeModal} submit={formSaving ? 'جارٍ الحفظ...' : 'حفظ الالتزام'} disabled={formSaving} />
         </form></Form></>}
-        {modal === 'expense' && <><h2 id="mizan-dialog-title">تسجيل مصروف</h2><p>سجّلي مصروف اليوم لتبقى الصورة واضحة.</p><Form {...expenseForm}><form onSubmit={expenseForm.handleSubmit(async (values) => {
+        {modal === 'expense' && <><h2 id="mizan-dialog-title">تسجيل مصروف</h2><Form {...expenseForm}><form onSubmit={expenseForm.handleSubmit(async (values) => {
           setFormSaving(true);
           try {
             const saved = await onAddExpense({
@@ -491,16 +441,16 @@ export function MizanHome(props: MizanHomeProps) {
           <FormField control={expenseForm.control} name="note" render={({ field }) => <FormItem><FormLabel>ملاحظة <span className="mizan-optional">(اختيارية)</span></FormLabel><FormControl><Input {...field} placeholder="مثال: غداء العمل" data-testid="input-expense-note" /></FormControl><FormMessage /></FormItem>} />
           <FormActions close={closeModal} submit={formSaving ? 'جارٍ الحفظ...' : 'حفظ المصروف'} disabled={formSaving} />
         </form></Form></>}
-        {modal === 'jamiyya' && <><h2 id="mizan-dialog-title">{jamiyya ? 'تعديل ملخص الجمعية' : 'ملخص الجمعية'}</h2><p>أضيفي الأرقام الأساسية لمتابعة دورك ومساهماتك.</p><Form {...jamiyyaForm}><form onSubmit={jamiyyaForm.handleSubmit((values) => { onSaveJamiyyaSummary(values); closeModal(); })} className="mizan-form">
+        {modal === 'jamiyya' && <><h2 id="mizan-dialog-title">{jamiyya ? 'تعديل ملخص الجمعية' : 'ملخص الجمعية'}</h2><Form {...jamiyyaForm}><form onSubmit={jamiyyaForm.handleSubmit((values) => { onSaveJamiyyaSummary(values); closeModal(); })} className="mizan-form">
           <FormField control={jamiyyaForm.control} name="title" render={({ field }) => <FormItem><FormLabel>اسم الجمعية</FormLabel><FormControl><Input {...field} data-testid="input-jamiyya-title" /></FormControl><FormMessage /></FormItem>} />
           <div className="mizan-form-row"><FormField control={jamiyyaForm.control} name="phaseLabel" render={({ field }) => <FormItem><FormLabel>المرحلة</FormLabel><FormControl><Input {...field} placeholder="مثال: مستمرة" data-testid="input-jamiyya-phase" /></FormControl><FormMessage /></FormItem>} /><FormField control={jamiyyaForm.control} name="turnNumber" render={({ field }) => <FormItem><FormLabel>رقم دورك</FormLabel><FormControl><Input {...field} type="number" min="1" data-testid="input-jamiyya-turn" /></FormControl><FormMessage /></FormItem>} /></div>
           <div className="mizan-form-row"><FormField control={jamiyyaForm.control} name="payoutAmount" render={({ field }) => <FormItem><FormLabel>مبلغ الاستلام</FormLabel><FormControl><Input {...field} type="number" min="0" step="0.01" data-testid="input-jamiyya-payout" /></FormControl><FormMessage /></FormItem>} /><FormField control={jamiyyaForm.control} name="contributionAmount" render={({ field }) => <FormItem><FormLabel>المساهمة الشهرية</FormLabel><FormControl><Input {...field} type="number" min="0" step="0.01" data-testid="input-jamiyya-contribution" /></FormControl><FormMessage /></FormItem>} /></div>
           <FormField control={jamiyyaForm.control} name="nextPaymentDate" render={({ field }) => <FormItem><FormLabel>موعد الدفعة القادمة</FormLabel><FormControl><Input {...field} type="date" data-testid="input-jamiyya-date" /></FormControl><FormMessage /></FormItem>} />
           <div className="mizan-form-row"><FormField control={jamiyyaForm.control} name="completedPayments" render={({ field }) => <FormItem><FormLabel>دفعات مكتملة</FormLabel><FormControl><Input {...field} type="number" min="0" data-testid="input-jamiyya-completed" /></FormControl><FormMessage /></FormItem>} /><FormField control={jamiyyaForm.control} name="totalPayments" render={({ field }) => <FormItem><FormLabel>إجمالي الدفعات</FormLabel><FormControl><Input {...field} type="number" min="1" data-testid="input-jamiyya-total" /></FormControl><FormMessage /></FormItem>} /></div><FormActions close={closeModal} submit="حفظ الملخص" />
         </form></Form></>}
-        {modal === 'account' && <><h2 id="mizan-dialog-title">حسابي</h2><p>عدّلي بياناتك الشخصية وتفاصيل الراتب في أي وقت.</p><Form {...accountForm}><form onSubmit={accountForm.handleSubmit(async (values) => { const ok = await onUpdateProfile?.({ displayName: values.displayName, email: values.email.trim() || null, salary: values.salary, salaryDay: values.salaryDay }); if (ok) closeModal(); })} className="mizan-form">
+        {modal === 'account' && <><h2 id="mizan-dialog-title">حسابي</h2><Form {...accountForm}><form onSubmit={accountForm.handleSubmit(async (values) => { const ok = await onUpdateProfile?.({ displayName: values.displayName, email: values.email.trim() || null, salary: values.salary, salaryDay: values.salaryDay }); if (ok) closeModal(); })} className="mizan-form">
           <FormField control={accountForm.control} name="displayName" render={({ field }) => <FormItem><FormLabel>الاسم المفضل</FormLabel><FormControl><Input {...field} placeholder="مثال: محمد أو سارة" data-testid="input-account-name" /></FormControl><FormMessage /></FormItem>} />
-          <FormField control={accountForm.control} name="email" render={({ field }) => <FormItem><FormLabel>الإيميل <span className="mizan-optional">(اختياري — لتذكيرك بالمواعيد)</span></FormLabel><FormControl><Input {...field} type="email" dir="ltr" placeholder="name@example.com" data-testid="input-account-email" /></FormControl><FormMessage /></FormItem>} />
+           <FormField control={accountForm.control} name="email" render={({ field }) => <FormItem><FormLabel>الإيميل (اختياري)</FormLabel><FormControl><Input {...field} type="email" dir="ltr" data-testid="input-account-email" /></FormControl><FormMessage /></FormItem>} />
           <div className="mizan-form-row">
             <FormField control={accountForm.control} name="salary" render={({ field }) => <FormItem><FormLabel>الراتب الشهري · د.ك</FormLabel><FormControl><Input {...field} type="number" min="0.01" step="0.01" inputMode="decimal" data-testid="input-account-salary" /></FormControl><FormMessage /></FormItem>} />
             <FormField control={accountForm.control} name="salaryDay" render={({ field }) => <FormItem><FormLabel>يوم نزول الراتب</FormLabel><FormControl><Input {...field} type="number" min="1" max="31" step="1" inputMode="numeric" data-testid="input-account-salary-day" /></FormControl><FormMessage /></FormItem>} />
@@ -509,11 +459,6 @@ export function MizanHome(props: MizanHomeProps) {
         </form></Form></>}
       </section>
     </div>}
-    {details && <div className="mizan-dialog-backdrop" onClick={() => setDetails(null)}><section className="mizan-dialog" role="dialog" aria-modal="true" aria-labelledby="mizan-details-title" onClick={(event) => event.stopPropagation()} data-testid="dialog-details">
-      <button type="button" className="mizan-dialog-x" onClick={() => setDetails(null)} aria-label="إغلاق" data-testid="button-close-details"><X /></button><h2 id="mizan-details-title">{details === 'commitments' ? 'تفاصيل التزاماتك' : 'تفاصيل مصاريفك'}</h2><p>{details === 'commitments' ? 'المبالغ المتوقعة لهذا الشهر' : 'المبالغ الفعلية المسجلة هذا الشهر'}</p>
-       {detailItems.length ? detailItems.map((item) => <div className="mizan-detail-line" key={item.id} data-testid={`detail-${details}-${item.id}`}><span>{item.name}{item.isSample && <small className="mizan-sample-tag">بيانات تجريبية</small>}</span><strong>{money(item.amount)} د.ك</strong></div>) : <div className="mizan-empty mizan-empty-small"><Sparkles /><strong>ما فيه بيانات مسجلة بعد</strong><span>ابدئي بإضافة أول {details === 'commitments' ? 'التزام' : 'مصروف'} لك.</span></div>}
-      <button type="button" className="mizan-details-close" onClick={() => setDetails(null)} data-testid="button-close-details-done">تم</button>
-    </section></div>}
     {authMode && <MizanAuthDialog mode={authMode} pending={authPending} error={authError} onClose={() => setAuthMode(null)} onModeChange={(next) => { setAuthMode(next); onOpenAuth(next); }} onSubmit={async (username, password) => { const signedIn = await onAuthSubmit?.(authMode, username, password); if (signedIn) setAuthMode(null); }} />}
   </main>;
 }
