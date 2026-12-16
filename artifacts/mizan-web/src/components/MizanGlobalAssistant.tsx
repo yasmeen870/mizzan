@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Link, useLocation } from 'wouter';
+import { Bell, UserRound } from 'lucide-react';
 import { useSendMizanAssistantMessage } from '@workspace/api-client-react';
 import type { useMizanController } from '../hooks/use-mizan-controller';
 import MizanAiAssistant, {
@@ -48,7 +49,9 @@ export function MizanGlobalAssistant({
   children: ReactNode;
 }) {
   const userId = controller.mode === 'authenticated' ? controller.userId : null;
-  const [location] = useLocation();
+  const accountUsername = controller.profile?.username?.trim().replace(/^@/, '') || '';
+  const accountLabel = accountUsername ? `@${accountUsername}` : 'حسابي';
+  const [location, setLocation] = useLocation();
   const activeUserId = useRef(userId);
   activeUserId.current = userId;
   const [storedConversation, setStoredConversation] = useState(() => emptyConversation(userId));
@@ -263,16 +266,48 @@ export function MizanGlobalAssistant({
     () => ({ open: conversation.open, openAssistant }),
     [conversation.open, openAssistant],
   );
+  const scrollToUpcoming = () => {
+    const scroll = () => document.getElementById('mizan-upcoming')?.scrollIntoView({ behavior: 'smooth' });
+    if (location === '/') {
+      scroll();
+      return;
+    }
+    setLocation('/');
+    window.requestAnimationFrame(() => window.requestAnimationFrame(scroll));
+  };
   return (
     <AssistantControlsContext.Provider value={controls}>
       <div className={`mizan-app-shell${userId ? ' has-global-assistant' : ''}`}>
         <div className="mizan-global-navigation">
           <div className="mizan-global-navigation-inner">
+              <Link href="/" className="mizan-global-brand" aria-label="ميزان، الرئيسية" data-testid="link-global-brand">
+                <img src={`${import.meta.env.BASE_URL}mizan-logo.png`} alt="" />
+                <span>ميزان</span>
+              </Link>
             <nav className="mizan-global-navigation-tabs" aria-label="التنقل الرئيسي">
               <Link href="/" aria-current={location === '/' ? 'page' : undefined} data-testid="link-home">الرئيسية</Link>
               <Link href="/commitments" aria-current={location === '/commitments' ? 'page' : undefined} data-testid="link-commitments">التزاماتي</Link>
               <Link href="/jamiyya" aria-current={location === '/jamiyya' ? 'page' : undefined} data-testid="link-jamiyya">الجمعية</Link>
+                <span className="mizan-global-coming-soon" aria-label="التقارير، قريباً" aria-disabled="true" data-testid="nav-reports-soon">
+                  <span>التقارير</span><small>قريباً</small>
+                </span>
             </nav>
+              <div className="mizan-global-actions" aria-label="أدوات الحساب">
+                <button type="button" className="mizan-global-action" aria-label="الدفعات القادمة" onClick={scrollToUpcoming} data-testid="button-global-notifications">
+                  <Bell aria-hidden="true" /><i aria-hidden="true" />
+                  <span>التنبيهات</span>
+                </button>
+                <Link
+                  href="/account"
+                  className="mizan-global-action mizan-global-account-action"
+                  aria-label={userId ? accountLabel : 'تسجيل الدخول'}
+                  title={userId ? accountLabel : undefined}
+                  data-testid="link-global-account"
+                >
+                  <UserRound aria-hidden="true" />
+                  <span>{userId ? accountLabel : 'دخول'}</span>
+                </Link>
+              </div>
           </div>
         </div>
         <div className="mizan-global-navigation-spacer" aria-hidden="true" />

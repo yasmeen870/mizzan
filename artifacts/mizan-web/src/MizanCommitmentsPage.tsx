@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'wouter';
-import { CalendarDays, Check, ChevronDown, ChevronLeft, CreditCard, Filter, Pencil, Plus, RotateCcw, Trash2, UserRound, Wallet } from 'lucide-react';
+import { CalendarDays, Check, ChevronDown, ChevronLeft, CreditCard, Filter, Pencil, Plus, RotateCcw, Trash2, Wallet } from 'lucide-react';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zod4Resolver } from '@/lib/zod-resolver';
@@ -22,7 +22,7 @@ type Props = MizanHomeProps & {
 const commitmentFormSchema = z.object({
   name: z.string().trim().min(1, 'اكتبي اسم الالتزام').max(80, 'الاسم طويل جداً'),
   amount: z.coerce.number().positive('أدخلي مبلغاً أكبر من صفر'),
-  paymentDay: z.coerce.number().int('أدخلي يوماً صحيحاً').min(1, 'يوم الدفع بين ١ و٢٨').max(28, 'يوم الدفع بين ١ و٢٨'),
+  paymentDay: z.coerce.number().int('أدخلي يوماً صحيحاً').min(1, 'يوم الدفع بين 1 و28').max(28, 'يوم الدفع بين 1 و28'),
   kind: z.enum(['subscription', 'jamiyya', 'installment']),
   remainingInstallments: z.preprocess(
     (value) => value === '' || value == null ? null : Number(value),
@@ -62,7 +62,7 @@ type JamiyyaDisplayEntry = {
 };
 type DisplayEntry = CommitmentDisplayEntry | ExpenseDisplayEntry | JamiyyaDisplayEntry;
 
-const money = (amount: number) => new Intl.NumberFormat('ar-KW', { maximumFractionDigits: 2 }).format(amount);
+const money = (amount: number) => new Intl.NumberFormat('ar-KW-u-nu-latn', { maximumFractionDigits: 2 }).format(amount);
 const todayKey = () => {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -97,7 +97,7 @@ function daysUntil(date: string) {
 function dateLabel(date: string) {
   const currentYear = todayKey().slice(0, 4);
   const dateYear = date.slice(0, 4);
-  return new Intl.DateTimeFormat('ar-KW', {
+  return new Intl.DateTimeFormat('ar-KW-u-nu-latn', {
     day: 'numeric',
     month: 'long',
     ...(dateYear !== currentYear ? { year: 'numeric' } : {}),
@@ -220,7 +220,7 @@ function occurrencesInDateRange(
 
 export function MizanCommitmentsPage(props: Props) {
   const {
-    mode, loading, commitments, expenses, jamiyya, profile, onAddCommitment, onUpdateCommitment,
+    mode, loading, commitments, expenses, jamiyya, jamiyyas, profile, onAddCommitment, onUpdateCommitment,
     onDeleteCommitment, onToggleCommitmentPaid, onAddExpense, onOpenAuth, onAuthSubmit,
     authPending = false, authError = null,
   } = props;
@@ -272,26 +272,31 @@ export function MizanCommitmentsPage(props: Props) {
     [commitments],
   );
   const filteredEntries = useMemo(() => commitments
-    .filter((item) => !(item.kind === 'jamiyya' && jamiyya))
+    .filter((item) => !(item.kind === 'jamiyya' && jamiyyas.length > 0))
     .filter((item) => filter === 'all' || item.kind === filter)
     .flatMap((item) => occurrencesInDateRange(item, fromDate, toDate))
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
-  [commitments, filter, fromDate, toDate, jamiyya]);
+  [commitments, filter, fromDate, toDate, jamiyyas.length]);
   const filteredExpenses = useMemo<ExpenseDisplayEntry[]>(() => {
     if ((filter !== 'all' && filter !== 'expense') || invalidDateRange) return [];
     return expenses
       .filter((expense) => (!fromDate || expense.spentAt >= fromDate) && (!toDate || expense.spentAt <= toDate))
       .map((expense) => ({ type: 'expense', key: `expense-${expense.id}`, expense }));
   }, [expenses, filter, fromDate, toDate, invalidDateRange]);
-  const jamiyyaEntry = useMemo<JamiyyaDisplayEntry[]>(() => {
-    if (!jamiyya || (filter !== 'all' && filter !== 'jamiyya') || invalidDateRange) return [];
-    if ((fromDate && jamiyya.nextPaymentDate < fromDate) || (toDate && jamiyya.nextPaymentDate > toDate)) return [];
-    return [{ type: 'jamiyya', key: 'jamiyya-summary', jamiyya }];
-  }, [jamiyya, filter, fromDate, toDate, invalidDateRange]);
+  const jamiyyaEntries = useMemo<JamiyyaDisplayEntry[]>(() => {
+    if ((filter !== 'all' && filter !== 'jamiyya') || invalidDateRange) return [];
+    return jamiyyas
+      .filter((jamiyya) => (!fromDate || jamiyya.nextPaymentDate >= fromDate) && (!toDate || jamiyya.nextPaymentDate <= toDate))
+      .map((jamiyya, index) => ({
+        type: 'jamiyya',
+        key: `jamiyya-${jamiyya.id ?? `${index}-${jamiyya.title}`}`,
+        jamiyya,
+      }));
+  }, [jamiyyas, filter, fromDate, toDate, invalidDateRange]);
   const displayEntries = useMemo<DisplayEntry[]>(() => [
     ...filteredEntries,
     ...filteredExpenses,
-    ...jamiyyaEntry,
+    ...jamiyyaEntries,
   ].sort((a, b) => {
     const dateFor = (entry: DisplayEntry) => entry.type === 'commitment'
       ? entry.dueDate
@@ -299,7 +304,7 @@ export function MizanCommitmentsPage(props: Props) {
         ? entry.expense.spentAt
         : entry.jamiyya.nextPaymentDate;
     return dateFor(a).localeCompare(dateFor(b));
-  }), [filteredEntries, filteredExpenses, jamiyyaEntry]);
+  }), [filteredEntries, filteredExpenses, jamiyyaEntries]);
 
   useEffect(() => {
     setExpandedEntryKey(null);
@@ -416,16 +421,6 @@ export function MizanCommitmentsPage(props: Props) {
 
   return <main className="mizan mizan-commitments-page" dir="rtl" lang="ar">
     <div className="mizan-shell">
-      <header className="commitments-header">
-        <Link href="/" className="commitments-brand"><span className="commitments-mark">م</span><span>ميزان</span></Link>
-        <div className="commitments-header-actions">
-          {mode === 'authenticated' && <Link className="commitments-profile" href="/account" data-testid="button-profile-account">
-            <UserRound size={16} /> <span>حسابي</span>
-          </Link>}
-          <Link className="commitments-back" href="/"><ChevronLeft size={16} /> الرئيسية</Link>
-        </div>
-      </header>
-
       <section className="commitments-intro">
         <div>
           <h1>التزاماتي</h1>
@@ -539,11 +534,12 @@ export function MizanCommitmentsPage(props: Props) {
           {displayEntries.map((entry) => {
             if (entry.type === 'jamiyya') {
               const item = entry.jamiyya;
-              return <article className="commitment-entry is-jamiyya" key={entry.key} data-testid="row-jamiyya-summary">
+              const isPrimaryJamiyya = item.id === jamiyyas[0]?.id;
+              return <article className="commitment-entry is-jamiyya" key={entry.key} data-testid={isPrimaryJamiyya ? 'row-jamiyya-summary' : `row-jamiyya-summary-${item.id ?? entry.key}`}>
                 <Link
                   href="/jamiyya"
                   className="commitment-row-trigger"
-                  data-testid="link-jamiyya-summary-row"
+                  data-testid={isPrimaryJamiyya ? 'link-jamiyya-summary-row' : `link-jamiyya-summary-row-${item.id ?? entry.key}`}
                   aria-label={`فتح جمعية ${item.title}`}
                 >
                   <span className="commitment-entry-main">
@@ -659,7 +655,7 @@ export function MizanCommitmentsPage(props: Props) {
           <FormField control={form.control} name="name" render={({ field }) => <FormItem><FormLabel>اسم الالتزام</FormLabel><FormControl><Input {...field} autoFocus maxLength={80} /></FormControl><FormMessage /></FormItem>} />
           <div className="mizan-form-row">
             <FormField control={form.control} name="amount" render={({ field }) => <FormItem><FormLabel>المبلغ الشهري · د.ك</FormLabel><FormControl><Input {...field} type="number" min="0.01" step="0.01" inputMode="decimal" /></FormControl><FormMessage /></FormItem>} />
-            <FormField control={form.control} name="paymentDay" render={({ field }) => <FormItem><FormLabel>يوم الدفع · ١ إلى ٢٨</FormLabel><FormControl><Input {...field} type="number" min="1" max="28" step="1" inputMode="numeric" /></FormControl><FormMessage /></FormItem>} />
+            <FormField control={form.control} name="paymentDay" render={({ field }) => <FormItem><FormLabel>يوم الدفع · 1 إلى 28</FormLabel><FormControl><Input {...field} type="number" min="1" max="28" step="1" inputMode="numeric" /></FormControl><FormMessage /></FormItem>} />
           </div>
           <FormField control={form.control} name="kind" render={({ field }) => <FormItem><FormLabel>النوع</FormLabel><Select onValueChange={(value) => {
             if (value === 'expense') {

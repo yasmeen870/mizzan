@@ -5,7 +5,7 @@ import { Link } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft, Check, ChevronLeft, CirclePlus, HandCoins,
-  LockKeyhole, Plus, ShieldCheck, Users, X,
+  LockKeyhole, Plus, ShieldCheck, X,
 } from 'lucide-react';
 import {
   getGetMizanDataQueryKey,
@@ -13,6 +13,7 @@ import {
   useSaveMizanJamiyya,
 } from '@workspace/api-client-react';
 import type { MizanJamiyyaRecord } from '@workspace/api-client-react';
+import type { Jamiyya } from './MizanHome';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
@@ -23,6 +24,7 @@ type Props = {
   mode: 'guest' | 'authenticated';
   userId: string | null;
   onOpenAuth: (mode?: 'login' | 'register') => void;
+  onJamiyyaSaved: (jamiyya: Jamiyya) => void;
 };
 
 type JamiyyaFormValues = z.infer<typeof jamiyyaFormSchema>;
@@ -36,9 +38,17 @@ const currentDate = () => {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 };
 const firstOfMonth = (month: string) => `${month}-01`;
-const formatMoney = (amount: number) => new Intl.NumberFormat('ar-KW', { maximumFractionDigits: 2 }).format(amount);
-const formatMonth = (date: string) => new Intl.DateTimeFormat('ar-KW', { month: 'long', year: 'numeric' }).format(new Date(`${date.slice(0, 7)}-01T00:00:00`));
-const formatDate = (date: string) => new Intl.DateTimeFormat('ar-KW', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${date}T00:00:00`));
+const formatMoney = (amount: number) => new Intl.NumberFormat('ar-KW-u-nu-latn', { maximumFractionDigits: 2 }).format(amount);
+const formatMonth = (date: string) => new Intl.DateTimeFormat('ar-KW-u-nu-latn', { month: 'long', year: 'numeric' }).format(new Date(`${date.slice(0, 7)}-01T00:00:00`));
+const formatDate = (date: string) => new Intl.DateTimeFormat('ar-KW-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${date}T00:00:00`));
+const memberPayoutDate = (jamiyya: MizanJamiyyaRecord, memberIndex: number) => {
+  const [year, month] = jamiyya.startsOn.slice(0, 7).split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1 + memberIndex, 1));
+  const paymentDay = Number(jamiyya.nextPaymentDate.slice(8, 10)) || 1;
+  const lastDay = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
+  date.setUTCDate(Math.min(paymentDay, lastDay));
+  return date.toISOString().slice(0, 10);
+};
 const errorText = (error: unknown) => error instanceof Error ? error.message : 'تعذر إكمال العملية. حاولي مرة أخرى.';
 const monthSchema = z.string().regex(/^\d{4}-\d{2}$/, 'اختاري شهراً صحيحاً');
 
@@ -98,10 +108,12 @@ const valuesFromRecord = (record: MizanJamiyyaRecord): JamiyyaFormValues => ({
   memberNamesText: record.memberNames.join('\n'),
 });
 
-export function MizanJamiyyaPage({ mode, userId, onOpenAuth }: Props) {
+export function MizanJamiyyaPage({ mode, userId, onOpenAuth, onJamiyyaSaved }: Props) {
   const queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [selectedJamiyyaId, setSelectedJamiyyaId] = useState<string | null>(null);
+  const [editingJamiyyaId, setEditingJamiyyaId] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
   const canLoad = mode === 'authenticated' && Boolean(userId);
@@ -114,7 +126,9 @@ export function MizanJamiyyaPage({ mode, userId, onOpenAuth }: Props) {
   const dataQuery = useGetMizanData({
     query: { enabled: canLoad, queryKey: [...getGetMizanDataQueryKey(), userKey] },
   });
-  const jamiyya = dataQuery.data?.jamiyya ?? null;
+  const jamiyyas = dataQuery.data?.jamiyyas ?? (dataQuery.data?.jamiyya ? [dataQuery.data.jamiyya] : []);
+  const jamiyya = jamiyyas.find((item) => item.id === selectedJamiyyaId) ?? jamiyyas[0] ?? null;
+  const editingJamiyya = jamiyyas.find((item) => item.id === editingJamiyyaId) ?? null;
   const saveJamiyya = useSaveMizanJamiyya();
 
   useEffect(() => {
@@ -123,14 +137,15 @@ export function MizanJamiyyaPage({ mode, userId, onOpenAuth }: Props) {
     queryClient.removeQueries({ queryKey: getGetMizanDataQueryKey() });
   }, [userId, queryClient]);
 
-  const openForm = () => {
-    form.reset(jamiyya ? valuesFromRecord(jamiyya) : emptyValues());
+  const openForm = (record: MizanJamiyyaRecord | null = jamiyya) => {
+    setEditingJamiyyaId(record?.id ?? null);
+    form.reset(record ? valuesFromRecord(record) : emptyValues());
     setActionError('');
     setDialogOpen(true);
   };
 
   const openMemberNamesForm = () => {
-    openForm();
+    openForm(jamiyya);
     window.requestAnimationFrame(() => {
       document.querySelector<HTMLTextAreaElement>('[data-testid="input-member-names"]')?.focus();
     });
@@ -146,8 +161,9 @@ export function MizanJamiyyaPage({ mode, userId, onOpenAuth }: Props) {
       .map((name) => name.trim())
       .filter(Boolean);
     try {
-      await saveJamiyya.mutateAsync({
+      const savedJamiyya = await saveJamiyya.mutateAsync({
         data: {
+          ...(editingJamiyyaId ? { id: editingJamiyyaId } : {}),
           title: values.title.trim(),
           phaseLabel: values.phaseLabel.trim(),
           turnNumber: values.turnNumber,
@@ -160,6 +176,9 @@ export function MizanJamiyyaPage({ mode, userId, onOpenAuth }: Props) {
           memberNames,
         },
       });
+      setSelectedJamiyyaId(savedJamiyya.id);
+      setEditingJamiyyaId(null);
+      onJamiyyaSaved(savedJamiyya);
       await queryClient.invalidateQueries({ queryKey: getGetMizanDataQueryKey() });
       setDialogOpen(false);
       setNotice('تم حفظ ملخص الجمعية وأسماء الأعضاء.');
@@ -171,7 +190,6 @@ export function MizanJamiyyaPage({ mode, userId, onOpenAuth }: Props) {
 
   if (!canLoad) return <main className="mizan mj-page" dir="rtl" lang="ar">
     <div className="mizan-shell">
-      <JamiyyaHeader />
       <section className="mj-guest">
         <span className="mj-guest-mark"><LockKeyhole /></span>
         <h1>جمعيتي</h1>
@@ -182,14 +200,18 @@ export function MizanJamiyyaPage({ mode, userId, onOpenAuth }: Props) {
 
   return <main className="mizan mj-page" dir="rtl" lang="ar">
     <div className="mizan-shell">
-      <JamiyyaHeader />
       <section className="mj-intro">
         <div>
           <h1>جمعيتي</h1>
         </div>
-        <button className="mj-primary" type="button" onClick={openForm} data-testid="button-edit-jamiyya">
-          {jamiyya ? <><Plus size={17} /> تعديل الملخص</> : <><CirclePlus size={17} /> إضافة جمعية</>}
-        </button>
+        <div className="mj-intro-actions">
+          <button className="mj-primary" type="button" onClick={() => openForm(jamiyya)} data-testid="button-edit-jamiyya">
+            {jamiyya ? <><Plus size={17} /> تعديل الملخص</> : <><CirclePlus size={17} /> إضافة جمعية</>}
+          </button>
+          {jamiyyas.length > 0 && <button className="mj-neutral-action" type="button" onClick={() => openForm(null)} data-testid="button-new-jamiyya">
+            <CirclePlus size={17} /> جمعية جديدة
+          </button>}
+        </div>
       </section>
 
       {notice && <div className="mj-notice" role="status" data-testid="status-jamiyya-success"><Check size={17} />{notice}<button type="button" onClick={dismissNotice} aria-label="إغلاق" data-testid="button-dismiss-success"><X size={15} /></button></div>}
@@ -197,20 +219,22 @@ export function MizanJamiyyaPage({ mode, userId, onOpenAuth }: Props) {
 
       {dataQuery.isLoading ? <section className="mj-list-skeleton" role="status" aria-label="جارٍ تحميل ملخص الجمعية" data-testid="status-jamiyya-loading"><i /><i /><i /></section>
         : dataQuery.isError ? <section className="mj-state-card mj-state-error" role="alert" data-testid="status-jamiyya-error"><ShieldCheck /><h2>تعذر تحميل ملخص الجمعية</h2><button type="button" onClick={() => void dataQuery.refetch()} data-testid="button-retry-jamiyya">إعادة المحاولة</button></section>
-          : !jamiyya ? <section className="mj-state-card mj-empty" data-testid="status-jamiyya-empty">
+          : jamiyyas.length === 0 ? <section className="mj-state-card mj-empty" data-testid="status-jamiyya-empty">
             <span className="mj-empty-icon"><HandCoins /></span>
             <h2>لا يوجد ملخص جمعية محفوظ</h2>
-            <button className="mj-primary" type="button" onClick={openForm} data-testid="button-create-first-jamiyya"><CirclePlus size={18} /> إنشاء الملخص</button>
+            <button className="mj-primary" type="button" onClick={() => openForm(null)} data-testid="button-create-first-jamiyya"><CirclePlus size={18} /> إنشاء الملخص</button>
           </section>
-             : <button className="mj-summary-card" type="button" onClick={() => setDetailsOpen(true)} data-testid="card-jamiyya-summary">
-               <span className="mj-summary-heading"><strong>{jamiyya.title}</strong><span>{jamiyya.phaseLabel} · {formatMonth(jamiyya.startsOn)}</span></span>
-               <span className="mj-summary-contribution"><strong>{formatMoney(jamiyya.contributionAmount)}</strong><small>د.ك / شهرياً</small></span>
-               <span className="mj-summary-turn">دورك الشهر {jamiyya.turnNumber}</span>
-               <span className="mj-summary-date">{formatDate(jamiyya.nextPaymentDate)}</span>
-               <span className="mj-segments" aria-label={`${jamiyya.memberNames.length} أعضاء`} data-testid="status-jamiyya-progress">
-                 {jamiyya.memberNames.map((_, index) => <i key={index} className={index + 1 === jamiyya.turnNumber ? 'turn' : index < jamiyya.completedPayments ? 'paid' : ''} />)}
-               </span>
-             </button>}
+             : <div className="mj-summary-list">
+               {jamiyyas.map((item, index) => <button className="mj-summary-card" type="button" key={item.id} onClick={() => { setSelectedJamiyyaId(item.id); setDetailsOpen(true); }} data-testid={index === 0 ? 'card-jamiyya-summary' : `card-jamiyya-summary-${item.id}`}>
+                 <span className="mj-summary-heading"><strong>{item.title}</strong><span>{item.phaseLabel} · {formatMonth(item.startsOn)}</span></span>
+                 <span className="mj-summary-contribution"><strong>{formatMoney(item.contributionAmount)}</strong><small>د.ك / شهرياً</small></span>
+                 <span className="mj-summary-turn">دورك الشهر {item.turnNumber}</span>
+                 <span className="mj-summary-date">{formatDate(item.nextPaymentDate)}</span>
+                 <span className="mj-segments" aria-label={`${item.memberNames.length} أعضاء`} data-testid={index === 0 ? 'status-jamiyya-progress' : `status-jamiyya-progress-${item.id}`}>
+                   {item.memberNames.map((_, memberIndex) => <i key={memberIndex} className={memberIndex + 1 === item.turnNumber ? 'turn' : memberIndex < item.completedPayments ? 'paid' : ''} />)}
+                 </span>
+               </button>)}
+             </div>}
 
       <footer className="mj-footer"><Link href="/">العودة إلى الرئيسية <ChevronLeft size={14} /></Link></footer>
     </div>
@@ -234,7 +258,8 @@ export function MizanJamiyyaPage({ mode, userId, onOpenAuth }: Props) {
         <h3 className="mj-panel-members-title">أعضاء الجمعية</h3>
         <ol className="mj-name-list" aria-label="أعضاء الجمعية">
           {jamiyya.memberNames.map((name, index) => <li key={`${name}-${index}`} className={index + 1 === jamiyya.turnNumber ? 'is-turn' : ''} data-testid={`row-jamiyya-member-${index}`}>
-            <span>{String(index + 1).padStart(2, '0')}</span><strong>{name}</strong>
+            <span>{String(index + 1).padStart(2, '0')}</span>
+            <div className="mj-name-details"><strong>{name}</strong><small>موعد الاستلام · {formatDate(memberPayoutDate(jamiyya, index))}</small></div>
           </li>)}
         </ol>
       </section>
@@ -243,13 +268,13 @@ export function MizanJamiyyaPage({ mode, userId, onOpenAuth }: Props) {
     {dialogOpen && <div className="mj-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saveJamiyya.isPending) setDialogOpen(false); }}>
       <section className="mj-dialog mj-dialog-group" role="dialog" aria-modal="true" aria-labelledby="mj-dialog-title">
         <button type="button" className="mj-dialog-close" onClick={() => setDialogOpen(false)} aria-label="إغلاق" disabled={saveJamiyya.isPending} data-testid="button-close-jamiyya-dialog"><X size={18} /></button>
-        <span className="mj-kicker">{jamiyya ? 'تحديث البيانات' : 'جمعية جديدة'}</span>
-        <h2 id="mj-dialog-title">{jamiyya ? 'تعديل ملخص الجمعية' : 'إنشاء ملخص الجمعية'}</h2>
+         <span className="mj-kicker">{editingJamiyyaId ? 'تحديث البيانات' : 'جمعية جديدة'}</span>
+         <h2 id="mj-dialog-title">{editingJamiyyaId ? 'تعديل ملخص الجمعية' : 'إنشاء ملخص الجمعية'}</h2>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(submitForm)} className="mj-form mj-form-grid">
             <FormField control={form.control} name="title" render={({ field }) => <FormItem className="mj-form-span-all"><FormLabel>اسم الجمعية</FormLabel><FormControl><Input {...field} maxLength={80} data-testid="input-group-title" /></FormControl><FormMessage /></FormItem>} />
             <FormField control={form.control} name="turnNumber" render={({ field }) => <FormItem><FormLabel>رقم دورك</FormLabel><FormControl><Input {...field} type="number" min="1" max="600" step="1" inputMode="numeric" data-testid="input-group-turn-number" /></FormControl><FormMessage /></FormItem>} />
-            <FormField control={form.control} name="phaseLabel" render={({ field }) => <FormItem><FormLabel>المرحلة</FormLabel><FormControl><select {...field} data-testid="select-group-stage"><option value="مستمرة">مستمرة</option><option value="مكتملة">مكتملة</option><option value="متوقفة">متوقفة</option>{jamiyya && !['مستمرة', 'مكتملة', 'متوقفة'].includes(jamiyya.phaseLabel) && <option value={jamiyya.phaseLabel}>{jamiyya.phaseLabel}</option>}</select></FormControl><FormMessage /></FormItem>} />
+             <FormField control={form.control} name="phaseLabel" render={({ field }) => <FormItem><FormLabel>المرحلة</FormLabel><FormControl><select {...field} data-testid="select-group-stage"><option value="مستمرة">مستمرة</option><option value="مكتملة">مكتملة</option><option value="متوقفة">متوقفة</option>{editingJamiyya && !['مستمرة', 'مكتملة', 'متوقفة'].includes(editingJamiyya.phaseLabel) && <option value={editingJamiyya.phaseLabel}>{editingJamiyya.phaseLabel}</option>}</select></FormControl><FormMessage /></FormItem>} />
             <FormField control={form.control} name="contributionAmount" render={({ field }) => <FormItem><FormLabel>المساهمة الشهرية · د.ك</FormLabel><FormControl><Input {...field} type="number" min="0" max="1000000" step="0.01" inputMode="decimal" data-testid="input-group-contribution" /></FormControl><FormMessage /></FormItem>} />
             <FormField control={form.control} name="payoutAmount" render={({ field }) => <FormItem><FormLabel>مبلغ الاستلام · د.ك</FormLabel><FormControl><Input {...field} type="number" min="0" max="1000000" step="0.01" inputMode="decimal" data-testid="input-group-payout-amount" /></FormControl><FormMessage /></FormItem>} />
             <FormField control={form.control} name="nextPaymentDate" render={({ field }) => <FormItem className="mj-form-span-all"><FormLabel>موعد الدفعة القادمة</FormLabel><FormControl><Input {...field} type="date" min={`${form.watch('startsOn')}-01`} data-testid="input-group-next-payment-date" /></FormControl><FormMessage /></FormItem>} />
@@ -258,16 +283,12 @@ export function MizanJamiyyaPage({ mode, userId, onOpenAuth }: Props) {
             <FormField control={form.control} name="startsOn" render={({ field }) => <FormItem className="mj-form-span-all"><FormLabel>شهر بداية الجمعية</FormLabel><FormControl><Input {...field} type="month" data-testid="input-group-start-month" /></FormControl><FormMessage /></FormItem>} />
             <FormField control={form.control} name="memberNamesText" render={({ field }) => <FormItem className="mj-form-span-all"><FormLabel>أسماء أعضاء الجمعية</FormLabel><FormControl><textarea {...field} rows={6} maxLength={8500} data-testid="input-member-names" /></FormControl><FormMessage /></FormItem>} />
             {actionError && <p className="mj-dialog-error mj-form-span-all" role="alert" data-testid="status-dialog-error">{actionError}</p>}
-            <div className="mj-form-span-all"><DialogActions onCancel={() => setDialogOpen(false)} pending={saveJamiyya.isPending} testId="button-save-group" label={jamiyya ? 'حفظ التعديلات' : 'إنشاء الجمعية'} /></div>
+             <div className="mj-form-span-all"><DialogActions onCancel={() => setDialogOpen(false)} pending={saveJamiyya.isPending} testId="button-save-group" label={editingJamiyyaId ? 'حفظ التعديلات' : 'إنشاء الجمعية'} /></div>
           </form>
         </Form>
       </section>
     </div>}
   </main>;
-}
-
-function JamiyyaHeader() {
-  return <header className="mj-header"><Link href="/" className="mj-brand" data-testid="link-brand-home"><img src={`${import.meta.env.BASE_URL}mizan-logo.png`} alt="" /><span>ميزان</span></Link><Link href="/account" className="mj-account" data-testid="link-jamiyya-account">حسابي <ArrowLeft size={15} /></Link></header>;
 }
 
 function DialogActions({ onCancel, pending, testId, label }: { onCancel: () => void; pending: boolean; testId: string; label: string }) {

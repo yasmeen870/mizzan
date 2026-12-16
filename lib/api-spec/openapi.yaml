@@ -469,6 +469,7 @@ components:
     MizanJamiyyaRecord:
       type: object
       properties:
+        id: { type: string, format: uuid }
         title: { type: string }
         phaseLabel: { type: string }
         turnNumber: { type: integer }
@@ -481,10 +482,11 @@ components:
         memberNames:
           type: array
           items: { type: string, minLength: 1, maxLength: 80 }
-      required: [title, phaseLabel, turnNumber, payoutAmount, contributionAmount, startsOn, nextPaymentDate, completedPayments, totalPayments, memberNames]
+      required: [id, title, phaseLabel, turnNumber, payoutAmount, contributionAmount, startsOn, nextPaymentDate, completedPayments, totalPayments, memberNames]
     MizanJamiyyaInput:
       type: object
       properties:
+        id: { type: string, format: uuid }
         title: { type: string, minLength: 2, maxLength: 80 }
         phaseLabel: { type: string, minLength: 2, maxLength: 80 }
         turnNumber: { type: integer, minimum: 1 }
@@ -516,8 +518,11 @@ components:
           anyOf:
             - $ref: "#/components/schemas/MizanJamiyyaRecord"
             - type: "null"
+        jamiyyas:
+          type: array
+          items: { $ref: "#/components/schemas/MizanJamiyyaRecord" }
         previousMonthExpenses: { type: number }
-      required: [profile, commitments, expenses, payments, jamiyya, previousMonthExpenses]
+      required: [profile, commitments, expenses, payments, jamiyya, jamiyyas, previousMonthExpenses]
     MizanGuestCommitmentInput:
       type: object
       properties:

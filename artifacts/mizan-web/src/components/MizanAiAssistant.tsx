@@ -60,7 +60,7 @@ export type MizanAiAssistantProps = {
 };
 
 const money = (value: number) =>
-  new Intl.NumberFormat('ar-KW', { maximumFractionDigits: 2 }).format(value);
+  new Intl.NumberFormat('ar-KW-u-nu-latn', { maximumFractionDigits: 2 }).format(value);
 
 const quickQuestions = [
   { label: 'أقدر أشتري شيء جديد؟', message: 'أفكر في شراء شيء جديد، هل يناسب ميزانيتي؟' },

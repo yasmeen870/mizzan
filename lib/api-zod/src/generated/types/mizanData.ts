@@ -17,5 +17,6 @@ export interface MizanData {
   expenses: MizanExpenseRecord[];
   payments: MizanPaymentRecord[];
   jamiyya: MizanJamiyyaRecord | null;
+  jamiyyas: MizanJamiyyaRecord[];
   previousMonthExpenses: number;
 }

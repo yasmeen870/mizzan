@@ -112,6 +112,7 @@ function expenseRecord(row: DbRow, paidExpenseIds: Set<string>) {
 function jamiyyaRecord(row: DbRow) {
   const nextPaymentDate = dateValue(row.next_payment_date);
   return {
+    id: String(row.id),
     title: String(row.title),
     phaseLabel: String(row.phase_label),
     turnNumber: numberValue(row.turn_number),
@@ -206,7 +207,7 @@ async function authenticated(
 function validateCommitment(body: unknown, update = false) {
   const parsed = (update ? UpdateMizanCommitmentBody : CreateMizanCommitmentBody).safeParse(body);
   if (!parsed.success) {
-    return { error: "تحققي من الاسم والمبلغ ويوم الدفع (من ١ إلى ٢٨)." } as const;
+    return { error: "تحققي من الاسم والمبلغ ويوم الدفع (من 1 إلى 28)." } as const;
   }
   const value = parsed.data;
   if (value.kind === "installment" && !value.remainingInstallments) {
@@ -274,7 +275,7 @@ router.get("/mizan/data", async (req, res): Promise<void> => {
       auth,
       query("mizan_jamiyyah", {
         user_id: `eq.${supabaseFilter(auth.userId)}`,
-        limit: "1",
+        order: "created_at.asc,id.asc",
       }),
     );
     const [profile, commitmentRows, expenseRows, paymentRows, jamiyyaRows] = await Promise.all([
@@ -316,12 +317,14 @@ router.get("/mizan/data", async (req, res): Promise<void> => {
       }
     }
 
+    const jamiyyas = records(jamiyyaRows).map(jamiyyaRecord);
     const payload = {
       profile: mappedProfile,
       commitments: records(commitmentRows).map((row) => commitmentRecord(row, paidIds)),
       expenses: records(expenseRows).map((row) => expenseRecord(row, paidExpenseIds)),
       payments: payments.map(paymentRecord),
-      jamiyya: records(jamiyyaRows)[0] ? jamiyyaRecord(records(jamiyyaRows)[0]) : null,
+      jamiyya: jamiyyas[0] ?? null,
+      jamiyyas,
       previousMonthExpenses: previousRows.reduce((sum, row) => sum + numberValue(row.amount), 0),
     };
     const validated = GetMizanDataResponse.safeParse(payload);
@@ -633,14 +636,21 @@ router.put("/mizan/jamiyya", async (req, res): Promise<void> => {
     };
     if (startsOn) body.starts_on = startsOn;
     if (parsed.data.memberNames) body.member_names = parsed.data.memberNames.map((name) => name.trim());
-    const result = await mizanSupabaseRest<DbRow[]>(auth, "mizan_jamiyyah?on_conflict=user_id&select=*", {
-      method: "POST",
+    const isUpdate = Boolean(parsed.data.id);
+    const target = isUpdate
+      ? query("mizan_jamiyyah", {
+        id: `eq.${supabaseFilter(parsed.data.id!)}`,
+        user_id: `eq.${supabaseFilter(auth.userId)}`,
+      })
+      : query("mizan_jamiyyah", {});
+    const result = await mizanSupabaseRest<DbRow[]>(auth, target, {
+      method: isUpdate ? "PATCH" : "POST",
       body,
-      prefer: "resolution=merge-duplicates,return=representation",
+      prefer: "return=representation",
     });
     const row = records(result)[0];
     if (!row) {
-      res.status(502).json({ error: "تعذر تأكيد حفظ ملخص الجمعية." });
+      res.status(isUpdate ? 404 : 502).json({ error: isUpdate ? "الجمعية غير موجودة." : "تعذر تأكيد حفظ ملخص الجمعية." });
       return;
     }
     const value = jamiyyaRecord(row);

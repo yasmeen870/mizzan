@@ -54,12 +54,12 @@ const profileEditSchema = z.object({
   salaryDay: z.coerce
     .number()
     .int('أدخل رقماً صحيحاً')
-    .min(1, 'اليوم يجب أن يكون بين ١ و ٣١')
-    .max(31, 'اليوم يجب أن يكون بين ١ و ٣١'),
+    .min(1, 'اليوم يجب أن يكون بين 1 و 31')
+    .max(31, 'اليوم يجب أن يكون بين 1 و 31'),
 });
 
 const money = (value: number) =>
-  new Intl.NumberFormat('ar-KW', { maximumFractionDigits: 3 }).format(value);
+  new Intl.NumberFormat('ar-KW-u-nu-latn', { maximumFractionDigits: 3 }).format(value);
 
 export function MizanAccountPage({
   mode,
@@ -130,7 +130,7 @@ export function MizanAccountPage({
     event.preventDefault();
     setPasswordStatus(null);
     if (newPassword.length < 8) {
-      setPasswordStatus({ kind: 'err', text: 'كلمة المرور يجب أن تكون ٨ أحرف على الأقل.' });
+      setPasswordStatus({ kind: 'err', text: 'كلمة المرور يجب أن تكون 8 أحرف على الأقل.' });
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -181,33 +181,6 @@ export function MizanAccountPage({
   return (
     <main className="mizan-acc" dir="rtl" lang="ar">
       <div className="mizan-acc-shell">
-        <div className="mizan-topbar">
-          <header className="mizan-header">
-            <Link href="/" className="mizan-brand" style={{ textDecoration: 'none' }}>
-              <img className="mizan-brand-logo" src={`${import.meta.env.BASE_URL}mizan-logo.png`} alt="" aria-hidden="true" />
-              <span>ميزان</span>
-            </Link>
-            <div className="mizan-tools" aria-label="أدوات الحساب">
-              {mode === 'authenticated' ? (
-                <div className="mizan-account" data-testid="badge-account-header">
-                  <span>{displayName.slice(0, 1)}</span>
-                  <span className="mizan-account-label">{displayName}</span>
-                </div>
-              ) : (
-                <button
-                  className="mizan-account"
-                  type="button"
-                  onClick={() => openAuth('login')}
-                  data-testid="button-account-login"
-                >
-                  <LogIn />
-                  <span className="mizan-account-label">دخول</span>
-                </button>
-              )}
-            </div>
-          </header>
-        </div>
-
         <Link href="/" className="mizan-acc-back" data-testid="link-back-home">
           <ArrowRight size={15} aria-hidden="true" />
           <span>العودة إلى الرئيسية</span>
@@ -376,7 +349,7 @@ export function MizanAccountPage({
                         </div>
 
                         <div className="mizan-acc-field">
-                          <label htmlFor="acc-salary-day">يوم نزول الراتب (١–٣١)</label>
+                          <label htmlFor="acc-salary-day">يوم نزول الراتب (1–31)</label>
                           <input
                             id="acc-salary-day"
                             className="mizan-acc-input"
@@ -473,7 +446,7 @@ export function MizanAccountPage({
                           className="mizan-acc-input has-eye"
                           type={showNewPassword ? 'text' : 'password'}
                           autoComplete="new-password"
-                          placeholder="٨ أحرف على الأقل"
+                          placeholder="8 أحرف على الأقل"
                           value={newPassword}
                           onChange={(e) => setNewPassword(e.target.value)}
                           data-testid="input-new-password"

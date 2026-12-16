@@ -69,6 +69,7 @@ function MizanJamiyyaRoute() {
     mode={controller.mode}
     userId={controller.userId}
     onOpenAuth={controller.onOpenAuth}
+    onJamiyyaSaved={controller.onJamiyyaSaved}
   />;
 }
 

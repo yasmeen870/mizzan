@@ -7,6 +7,7 @@
  */
 
 export interface MizanJamiyyaInput {
+  id?: string;
   /**
      * @minLength 2
      * @maxLength 80

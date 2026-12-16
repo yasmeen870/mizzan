@@ -130,6 +130,9 @@ export const SendMizanAssistantMessageResponse = zod.object({
 export const getMizanDataResponseJamiyyaOneMemberNamesItemMin = 1;
 export const getMizanDataResponseJamiyyaOneMemberNamesItemMax = 80;
 
+export const getMizanDataResponseJamiyyasItemMemberNamesItemMin = 1;
+export const getMizanDataResponseJamiyyasItemMemberNamesItemMax = 80;
+
 
 
 export const GetMizanDataResponse = zod.object({
@@ -170,6 +173,7 @@ export const GetMizanDataResponse = zod.object({
   "expenseId": zod.uuid().nullable()
 })),
   "jamiyya": zod.union([zod.object({
+  "id": zod.uuid(),
   "title": zod.string(),
   "phaseLabel": zod.string(),
   "turnNumber": zod.int(),
@@ -181,6 +185,19 @@ export const GetMizanDataResponse = zod.object({
   "totalPayments": zod.int(),
   "memberNames": zod.array(zod.string().min(getMizanDataResponseJamiyyaOneMemberNamesItemMin).max(getMizanDataResponseJamiyyaOneMemberNamesItemMax))
 }),zod.null()]),
+  "jamiyyas": zod.array(zod.object({
+  "id": zod.uuid(),
+  "title": zod.string(),
+  "phaseLabel": zod.string(),
+  "turnNumber": zod.int(),
+  "payoutAmount": zod.number(),
+  "contributionAmount": zod.number(),
+  "startsOn": zod.coerce.date(),
+  "nextPaymentDate": zod.coerce.date(),
+  "completedPayments": zod.int(),
+  "totalPayments": zod.int(),
+  "memberNames": zod.array(zod.string().min(getMizanDataResponseJamiyyasItemMemberNamesItemMin).max(getMizanDataResponseJamiyyasItemMemberNamesItemMax))
+})),
   "previousMonthExpenses": zod.number()
 })
 
@@ -385,6 +402,7 @@ export const saveMizanJamiyyaBodyMemberNamesMax = 100;
 
 
 export const SaveMizanJamiyyaBody = zod.object({
+  "id": zod.uuid().optional(),
   "title": zod.string().min(saveMizanJamiyyaBodyTitleMin).max(saveMizanJamiyyaBodyTitleMax),
   "phaseLabel": zod.string().min(saveMizanJamiyyaBodyPhaseLabelMin).max(saveMizanJamiyyaBodyPhaseLabelMax),
   "turnNumber": zod.int().min(saveMizanJamiyyaBodyTurnNumberMin),
@@ -403,6 +421,7 @@ export const saveMizanJamiyyaResponseMemberNamesItemMax = 80;
 
 
 export const SaveMizanJamiyyaResponse = zod.object({
+  "id": zod.uuid(),
   "title": zod.string(),
   "phaseLabel": zod.string(),
   "turnNumber": zod.int(),

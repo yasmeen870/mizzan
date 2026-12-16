@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Link, useLocation } from 'wouter';
-import { Bell, CalendarDays, Check, ChevronLeft, CircleHelp, HandCoins, LogIn, Plus, Scale, Sparkles, UserCog, Wallet, X } from 'lucide-react';
+import { Link } from 'wouter';
+import { CalendarDays, Check, ChevronLeft, CircleHelp, HandCoins, Plus, Scale, Sparkles, Wallet, X } from 'lucide-react';
 import { MizanAuthDialog, type AuthMode } from './components/MizanAuthDialog';
 import { MizanOnboarding, type OnboardingPayload } from './components/MizanOnboarding';
 import { useMizanTypewriter } from './components/useMizanTypewriter';
@@ -35,7 +35,7 @@ export type Profile = {
 };
 export type ProfileUpdate = OnboardingPayload;
 export type Jamiyya = {
-  title: string; phaseLabel: string; turnNumber: number; payoutAmount: number;
+  id?: string; title: string; phaseLabel: string; turnNumber: number; payoutAmount: number;
   contributionAmount: number; nextPaymentDate: string; completedPayments: number; totalPayments: number; isSample?: boolean;
 };
 export type MizanHomeProps = {
@@ -45,6 +45,7 @@ export type MizanHomeProps = {
   commitments: Commitment[];
   expenses: Expense[];
   jamiyya: Jamiyya | null;
+  jamiyyas: Jamiyya[];
   onOpenAuth: (mode: AuthMode) => void;
   onSignOut: () => void;
   onSaveSalary: (salary: number) => void;
@@ -57,6 +58,7 @@ export type MizanHomeProps = {
   onAddExpense: (expense: Omit<Expense, 'id'>) => Promise<boolean> | void;
   onToggleCommitmentPaid?: (commitment: Commitment) => Promise<boolean> | void;
   onSaveJamiyyaSummary: (summary: Jamiyya) => void;
+  onJamiyyaSaved: (jamiyya: Jamiyya) => void;
   onRequestJamiyyaAccess: () => void;
   onAuthSubmit?: (mode: AuthMode, username: string, password: string) => Promise<boolean>;
   authPending?: boolean;
@@ -71,14 +73,14 @@ function timeGreeting() {
   const hour = new Date().getHours();
   return hour >= 4 && hour < 12 ? 'صباح الخير' : 'مساء الخير';
 }
-const money = (n: number) => new Intl.NumberFormat('ar-KW', { maximumFractionDigits: 2 }).format(n);
+const money = (n: number) => new Intl.NumberFormat('ar-KW-u-nu-latn', { maximumFractionDigits: 2 }).format(n);
 const expenseCategoryLabels: Record<string, string> = {
   food: 'أكل',
   transport: 'مواصلات',
   shopping: 'تسوق',
   other: 'أخرى',
 };
-const dateText = (date: string) => date ? new Intl.DateTimeFormat('ar-KW', { day: 'numeric', month: 'short' }).format(new Date(`${date}T00:00:00`)) : '—';
+const dateText = (date: string) => date ? new Intl.DateTimeFormat('ar-KW-u-nu-latn', { day: 'numeric', month: 'short' }).format(new Date(`${date}T00:00:00`)) : '—';
 const addDays = (days: number) => {
   const date = new Date();
   date.setDate(date.getDate() + days);
@@ -90,12 +92,12 @@ const accountSchema = z.object({
   displayName: z.string().trim().min(2, 'اكتب اسماً من حرفين على الأقل').max(40, 'الاسم طويل جداً'),
   email: z.string().trim().refine((v) => v === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), 'أدخل بريداً إلكترونياً صحيحاً'),
   salary: z.coerce.number().positive('أدخل راتباً صحيحاً أكبر من صفر'),
-  salaryDay: z.coerce.number().int('أدخل رقماً صحيحاً').min(1, 'اليوم يجب أن يكون بين ١ و ٣١').max(31, 'اليوم يجب أن يكون بين ١ و ٣١'),
+  salaryDay: z.coerce.number().int('أدخل رقماً صحيحاً').min(1, 'اليوم يجب أن يكون بين 1 و 31').max(31, 'اليوم يجب أن يكون بين 1 و 31'),
 });
 const commitmentSchema = z.object({
   name: z.string().trim().min(1, 'اكتبي اسم الالتزام'),
   amount: z.coerce.number().positive('أدخلي مبلغاً أكبر من صفر'),
-  paymentDay: z.coerce.number().int('أدخلي يوماً صحيحاً').min(1, 'يوم الدفع بين ١ و٢٨').max(28, 'يوم الدفع بين ١ و٢٨'),
+  paymentDay: z.coerce.number().int('أدخلي يوماً صحيحاً').min(1, 'يوم الدفع بين 1 و28').max(28, 'يوم الدفع بين 1 و28'),
   kind: z.enum(['subscription', 'jamiyya', 'installment']),
   remainingInstallments: z.preprocess(
     (value) => value === '' || value == null ? null : Number(value),
@@ -155,7 +157,7 @@ function BrandMark({ className = '' }: { className?: string }) {
 export function MizanHome(props: MizanHomeProps) {
   const {
     mode, loading, profile, commitments, expenses, jamiyya,
-    onOpenAuth, onSignOut, onSaveSalary, onCompleteOnboarding, onUpdateProfile, profileSaving = false,
+    onOpenAuth, onSaveSalary, onCompleteOnboarding, onUpdateProfile, profileSaving = false,
     onAddCommitment, onAddExpense, onToggleCommitmentPaid,
     onSaveJamiyyaSummary, onAuthSubmit,
     authPending = false, authError = null,
@@ -165,9 +167,7 @@ export function MizanHome(props: MizanHomeProps) {
   const [authMode, setAuthMode] = useState<AuthMode | null>(null);
   const [teaserPromptFocused, setTeaserPromptFocused] = useState(false);
   const { text: teaserPrompt, reducedMotion: teaserReducedMotion } = useMizanTypewriter(!assistantOpen && !teaserPromptFocused);
-  const [showAccountMenu, setShowAccountMenu] = useState(false);
   const [formSaving, setFormSaving] = useState(false);
-  const [, setLocation] = useLocation();
   const monthKey = today.slice(0, 7);
   const monthlyCommitments = useMemo(() => commitments.filter((item) =>
     item.frequency === 'monthly' || item.dueDate.slice(0, 7) === monthKey), [commitments, monthKey]);
@@ -196,7 +196,7 @@ export function MizanHome(props: MizanHomeProps) {
     [commitments],
   );
   const remaining = (profile?.salary ?? 0) - commitmentsTotal - expensesTotal;
-  const dateMonth = new Intl.DateTimeFormat('ar-KW', { month: 'long', year: 'numeric' }).format(new Date());
+  const dateMonth = new Intl.DateTimeFormat('ar-KW-u-nu-latn', { month: 'long', year: 'numeric' }).format(new Date());
   const displayName = (profile?.displayName?.trim() || profile?.username?.trim() || '');
   const hasSalary = profile?.salary != null && profile.salary > 0;
   const needsSalarySetup = mode === 'authenticated' && !loading && Boolean(profile) && !hasSalary;
@@ -230,7 +230,6 @@ export function MizanHome(props: MizanHomeProps) {
     setFormSaving(false);
   };
   const openAccountModal = () => {
-    setShowAccountMenu(false);
     accountForm.reset({
       displayName: profile?.displayName ?? profile?.username ?? '',
       email: profile?.email ?? '',
@@ -253,19 +252,6 @@ export function MizanHome(props: MizanHomeProps) {
 
   return <main className="mizan" dir="rtl" lang="ar">
     <div className="mizan-shell">
-      <div className="mizan-topbar">
-        <header className="mizan-header">
-          <div className="mizan-brand"><img className="mizan-brand-logo" src={`${import.meta.env.BASE_URL}mizan-logo.png`} alt="" aria-hidden="true" /><span>ميزان</span></div>
-          <div className="mizan-tools" aria-label="أدوات الحساب">
-            <button className="mizan-iconbtn" type="button" aria-label="التنبيهات القادمة" onClick={() => document.getElementById('mizan-upcoming-title')?.scrollIntoView({ behavior: 'smooth' })} data-testid="button-upcoming"><Bell /><i className="mizan-dot" /></button>
-            {mode === 'authenticated' ? <div className="mizan-account-wrap">
-              <button className="mizan-account" type="button" onClick={() => setShowAccountMenu((open) => !open)} aria-expanded={showAccountMenu} data-testid="button-account-menu"><span>{(displayName || 'م').slice(0, 1)}</span><span className="mizan-account-label">{displayName || 'حسابي'}</span></button>
-              {showAccountMenu && <div className="mizan-account-menu"><span>{displayName || 'حسابي'}</span><button type="button" onClick={() => { setShowAccountMenu(false); setLocation('/account'); }} data-testid="button-open-account"><UserCog size={14} /> حسابي</button><button type="button" onClick={() => { setShowAccountMenu(false); onSignOut(); }} data-testid="button-sign-out">تسجيل الخروج</button></div>}
-            </div> :
-              <button className="mizan-account" type="button" onClick={() => auth('login')} data-testid="button-open-login"><LogIn /><span className="mizan-account-label">دخول</span></button>}
-          </div>
-        </header>
-      </div>
       <section className="mizan-greeting" aria-labelledby="greeting-title">
         <h1 id="greeting-title" data-testid="text-greeting">{displayName ? `${timeGreeting()} ${displayName}` : timeGreeting()}</h1>
       </section>
@@ -335,25 +321,25 @@ export function MizanHome(props: MizanHomeProps) {
         <div className="mizan-columns">
           <section className="mizan-overview" aria-label="ملخص الشهر">
             <div className="mizan-outgoing-grid">
-              <Link href="/commitments" className="mizan-summary-card mizan-summary-link" data-testid="link-commitments-summary">
+              <Link href="/commitments" className="mizan-summary-card mizan-summary-link summary-category-commitments" data-testid="link-commitments-summary">
                 <span className="mizan-summary-title">الالتزامات</span>
                 <span className="mizan-summary-value" data-testid="text-commitments-total">{money(commitmentsTotal)}<small>د.ك</small></span>
               </Link>
-              <Link href="/commitments" className="mizan-summary-card mizan-summary-link" data-testid="link-expenses-summary">
+              <Link href="/commitments" className="mizan-summary-card mizan-summary-link summary-category-expenses" data-testid="link-expenses-summary">
                 <span className="mizan-summary-title">المصاريف</span>
                 <span className="mizan-summary-value" data-testid="text-expenses-total">{money(expensesTotal)}<small>د.ك</small></span>
               </Link>
-              <Link href="/commitments" className="mizan-summary-card mizan-summary-link" data-testid="link-installments-summary">
+              <Link href="/commitments" className="mizan-summary-card mizan-summary-link summary-category-installments" data-testid="link-installments-summary">
                 <span className="mizan-summary-title">الأقساط</span>
                 <span className="mizan-summary-value" data-testid="text-installments-total">{money(installmentsTotal)}<small>د.ك</small></span>
               </Link>
-              <Link href="/jamiyya" className="mizan-summary-card mizan-summary-link" data-testid="link-jamiyya-summary">
+              <Link href="/jamiyya" className="mizan-summary-card mizan-summary-link summary-category-jamiyya" data-testid="link-jamiyya-summary">
                 <span className="mizan-summary-title">الجمعية</span>
                 <span className="mizan-summary-value" data-testid="text-jamiyya-contribution">{money(jamiyya?.contributionAmount ?? 0)}<small>د.ك</small></span>
               </Link>
             </div>
           </section>
-          <section className="mizan-upcoming" aria-labelledby="mizan-upcoming-title">
+          <section className="mizan-upcoming" id="mizan-upcoming" aria-labelledby="mizan-upcoming-title">
             <div className="mizan-section-head"><h2 id="mizan-upcoming-title">الدفعات القادمة</h2><Link className="mizan-viewall" href="/commitments" data-testid="link-upcoming-view-all">عرض الكل</Link></div>
             {sortedPayments.length ? <div className="mizan-payment-list">{sortedPayments.map((item) => {
               const days = Math.ceil((new Date(`${item.dueDate}T00:00:00`).getTime() - new Date(`${today}T00:00:00`).getTime()) / 86_400_000);
@@ -415,7 +401,7 @@ export function MizanHome(props: MizanHomeProps) {
           }
         })} className="mizan-form">
           <FormField control={commitmentForm.control} name="name" render={({ field }) => <FormItem><FormLabel>اسم الالتزام</FormLabel><FormControl><Input {...field} placeholder="مثال: اشتراك النادي" data-testid="input-commitment-name" /></FormControl><FormMessage /></FormItem>} />
-          <div className="mizan-form-row"><FormField control={commitmentForm.control} name="amount" render={({ field }) => <FormItem><FormLabel>المبلغ الشهري · د.ك</FormLabel><FormControl><Input {...field} type="number" min="0.01" step="0.01" inputMode="decimal" data-testid="input-commitment-amount" /></FormControl><FormMessage /></FormItem>} /><FormField control={commitmentForm.control} name="paymentDay" render={({ field }) => <FormItem><FormLabel>يوم الدفع · من ١ إلى ٢٨</FormLabel><FormControl><Input {...field} type="number" min="1" max="28" step="1" inputMode="numeric" data-testid="input-commitment-day" /></FormControl><FormMessage /></FormItem>} /></div>
+          <div className="mizan-form-row"><FormField control={commitmentForm.control} name="amount" render={({ field }) => <FormItem><FormLabel>المبلغ الشهري · د.ك</FormLabel><FormControl><Input {...field} type="number" min="0.01" step="0.01" inputMode="decimal" data-testid="input-commitment-amount" /></FormControl><FormMessage /></FormItem>} /><FormField control={commitmentForm.control} name="paymentDay" render={({ field }) => <FormItem><FormLabel>يوم الدفع · من 1 إلى 28</FormLabel><FormControl><Input {...field} type="number" min="1" max="28" step="1" inputMode="numeric" data-testid="input-commitment-day" /></FormControl><FormMessage /></FormItem>} /></div>
           <FormField control={commitmentForm.control} name="kind" render={({ field }) => <FormItem><FormLabel>نوع الالتزام</FormLabel><Select onValueChange={(value) => {
             if (value === 'expense') {
               expenseForm.reset({ amount: 0, category: 'food', note: '' });

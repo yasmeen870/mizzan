@@ -767,6 +767,138 @@ body { background:var(--mizan-background); color:var(--mizan-text); }
 .mizan-ai-teaser-copy h2 { color:var(--mizan-text); }
 .mizan-ai-teaser-button { border-color:var(--mizan-border);background:var(--mizan-card);color:var(--mizan-muted);box-shadow:none; }
 
+/* Apply the shared header after legacy page-theme overrides. */
+.mizan-global-navigation { height:72px; }
+.mizan-global-navigation-inner {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  gap:clamp(24px,2vw,28px);
+  justify-content:initial;
+  width:min(100%,1160px);
+  padding-inline:clamp(16px,3vw,36px);
+}
+.mizan-global-navigation-tabs { justify-self:center;max-width:100%;overflow-x:auto;scrollbar-width:none; }
+.mizan-global-navigation-tabs::-webkit-scrollbar { display:none; }
+.mizan-global-navigation-spacer { height:72px; }
+.mizan-topbar { top:72px; }
+.mizan-commitments-page .commitments-header { top:72px; }
+@media(max-width:760px) {
+  .mizan-global-navigation-inner { grid-template-columns:auto minmax(0,1fr) auto;gap:8px;padding-inline:14px; }
+  .mizan-global-navigation-tabs { justify-self:stretch; }
+  .mizan-global-navigation-tabs a { min-height:32px;padding-inline:8px;font-size:10px; }
+}
+@media(max-width:420px) {
+  .mizan-global-navigation-inner { padding-inline:10px; }
+  .mizan-global-navigation-tabs a { padding-inline:6px;font-size:9px; }
+}
+
+/* Keep the shared brand, navigation, and account actions on one fixed row. */
+.mizan-global-navigation { height:72px; }
+.mizan-global-navigation-inner {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  gap:14px;
+  justify-content:initial;
+  width:min(100%,1160px);
+  padding-inline:clamp(16px,3vw,36px);
+}
+.mizan-global-brand {
+  display:inline-flex;
+  align-items:center;
+  justify-self:start;
+  gap:8px;
+  color:var(--mizan-text);
+  font-size:20px;
+  font-weight:800;
+  text-decoration:none;
+  white-space:nowrap;
+}
+.mizan-global-brand img { width:28px;height:28px;object-fit:contain; }
+.mizan-global-navigation-tabs { justify-self:center;gap:3px;max-width:100%;overflow-x:auto;scrollbar-width:none; }
+.mizan-global-navigation-tabs::-webkit-scrollbar { display:none; }
+.mizan-global-coming-soon {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  min-height:34px;
+  padding-inline:12px;
+  border-radius:999px;
+  color:var(--mizan-muted);
+  font-size:12px;
+  font-weight:700;
+  white-space:nowrap;
+}
+.mizan-global-coming-soon small {
+  padding:3px 6px;
+  border-radius:999px;
+  background:#f1f4f2;
+  color:#647369;
+  font-size:9px;
+  font-weight:700;
+}
+.mizan-global-actions {
+  display:flex;
+  align-items:center;
+  justify-self:end;
+  gap:8px;
+}
+.mizan-global-action {
+  position:relative;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  min-height:36px;
+  padding:0 10px;
+  border:1px solid transparent;
+  border-radius:999px;
+  background:transparent;
+  color:var(--mizan-muted);
+  font:700 12px 'Tajawal',sans-serif;
+  text-decoration:none;
+  white-space:nowrap;
+  cursor:pointer;
+  transition:background .16s ease,color .16s ease,border-color .16s ease;
+}
+.mizan-global-action:hover { border-color:var(--mizan-border);background:var(--mizan-card);color:var(--mizan-text); }
+.mizan-global-action svg { width:17px;height:17px; }
+.mizan-global-action i { position:absolute;top:5px;right:8px;width:6px;height:6px;border-radius:50%;background:#c6a34d; }
+.mizan-global-navigation-spacer { height:72px; }
+.mizan-topbar { top:72px; }
+.mizan-commitments-page .commitments-header { top:72px; }
+
+/* Dashboard category colors and the upcoming-payments section surface. */
+.mizan .mizan-summary-card.summary-category-commitments { background:#fff; }
+.mizan .mizan-summary-card.summary-category-expenses { background:#F5E8E4; }
+.mizan .mizan-summary-card.summary-category-installments { background:#F5EBD3; }
+.mizan .mizan-summary-card.summary-category-jamiyya { background:#E8EFE8; }
+.mizan-upcoming { padding:22px;border-radius:24px;background:#F1F5EF; }
+.mizan .mizan-upcoming .mizan-payment { border-color:var(--mizan-border);background:#fff;box-shadow:0 3px 12px #14261c0a; }
+
+@media(max-width:760px) {
+  .mizan-global-navigation-inner { grid-template-columns:auto minmax(0,1fr) auto;gap:8px;padding-inline:14px; }
+  .mizan-global-navigation-tabs { justify-self:stretch; }
+  .mizan-global-brand { gap:6px;font-size:16px; }
+  .mizan-global-brand img { width:25px;height:25px; }
+  .mizan-global-navigation-tabs { gap:1px;padding:3px; }
+  .mizan-global-navigation-tabs a { min-height:32px;padding-inline:8px;font-size:10px; }
+  .mizan-global-coming-soon { gap:3px;min-height:32px;padding-inline:6px;font-size:10px; }
+  .mizan-global-coming-soon small { padding:3px 4px;font-size:8px; }
+  .mizan-global-actions { gap:3px; }
+  .mizan-global-action { width:33px;min-height:33px;padding:0; }
+  .mizan-global-action span { display:none; }
+  .mizan-global-action i { top:4px;right:5px; }
+}
+@media(max-width:420px) {
+  .mizan-global-brand span { display:none; }
+  .mizan-global-navigation-inner { padding-inline:10px; }
+  .mizan-global-navigation-tabs a { padding-inline:6px;font-size:9px; }
+  .mizan-global-coming-soon { padding-inline:4px;font-size:9px; }
+  .mizan-global-coming-soon small { font-size:7px; }
+  .mizan-upcoming { padding:16px;border-radius:19px; }
+}
+
 /* Keep the requested dashboard spacing ahead of legacy component overrides. */
 .mizan .mizan-balance {
   height: auto;
@@ -810,31 +942,72 @@ html { scrollbar-gutter: stable; }
   position: fixed;
   inset: 0 0 auto;
   z-index: 60;
-  height: 56px;
+  height: 72px;
   border-bottom: 1px solid var(--mizan-border);
   background: var(--mizan-background);
   direction: rtl;
 }
 .mizan-global-navigation-inner {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
   align-items: center;
-  justify-content: center;
+  justify-content: initial;
+  gap: clamp(24px, 2vw, 28px);
   width: min(100%, var(--mizan-shared-layout-width));
   height: 100%;
   margin: 0 auto;
-  padding-inline: var(--mizan-shared-layout-gutter);
+  padding-inline: clamp(16px, 3vw, 36px);
 }
+.mizan-global-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  color: var(--mizan-text);
+  font-size: 20px;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.mizan-global-brand img { width: 28px; height: 28px; object-fit: contain; }
 .mizan-global-navigation-tabs {
   display: flex;
   align-items: center;
+  justify-self: center;
   gap: 4px;
+  max-width: 100%;
+  overflow-x: auto;
   padding: 4px;
   border: 1px solid var(--mizan-border);
   border-radius: 999px;
   background: var(--mizan-card);
   box-shadow: var(--mizan-shadow);
   white-space: nowrap;
+  scrollbar-width: none;
 }
+.mizan-global-navigation-tabs::-webkit-scrollbar { display: none; }
+.mizan-global-actions { display: flex; align-items: center; justify-self: end; gap: 8px; }
+.mizan-global-action {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--mizan-muted);
+  font: 700 12px 'Tajawal', sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .16s ease, color .16s ease, border-color .16s ease;
+}
+.mizan-global-action:hover { border-color: var(--mizan-border); background: var(--mizan-card); color: var(--mizan-text); }
+.mizan-global-action svg { width: 17px; height: 17px; }
+.mizan-global-action i { position: absolute; top: 5px; right: 8px; width: 6px; height: 6px; border-radius: 50%; background: #c6a34d; }
 .mizan-global-navigation-tabs a {
   display: inline-flex;
   align-items: center;
@@ -856,10 +1029,38 @@ html { scrollbar-gutter: stable; }
   background: var(--mizan-green);
   color: #fff;
 }
-.mizan-global-navigation-spacer { height: 56px; }
-.mizan-topbar { top: 56px; }
-.mizan-commitments-page .commitments-header { top: 56px; }
+.mizan-global-navigation-spacer { height: 72px; }
+.mizan-topbar { top: 72px; }
+.mizan-commitments-page .commitments-header { top: 72px; }
 .mizan .mizan-balance-foot { justify-content: flex-end; }
+@media(max-width:760px) {
+  .mizan-global-navigation-inner { grid-template-columns: auto minmax(0,1fr) auto; gap: 12px; padding-inline: 14px; }
+  .mizan-global-brand { gap: 6px; font-size: 16px; }
+  .mizan-global-brand img { width: 25px; height: 25px; }
+  .mizan-global-navigation-tabs { justify-self: stretch; gap: 1px; padding: 3px; }
+  .mizan-global-navigation-tabs a { min-height: 32px; padding-inline: 8px; font-size: 10px; }
+  .mizan-global-coming-soon { gap: 3px; min-height: 32px; padding-inline: 6px; font-size: 10px; }
+  .mizan-global-coming-soon small { padding: 3px 4px; font-size: 8px; }
+  .mizan-global-actions { gap: 3px; }
+  .mizan-global-action { width: 33px; min-height: 33px; padding: 0; }
+  .mizan-global-action:not(.mizan-global-account-action) span { display: none; }
+  .mizan-global-account-action { width: auto; max-width: clamp(66px,20vw,94px); padding-inline: 5px; gap: 4px; }
+  .mizan-global-account-action span { display: block; min-width: 0; overflow: hidden; font-size: 9px; text-overflow: ellipsis; }
+  .mizan-global-account-action svg { flex: 0 0 15px; width: 15px; height: 15px; }
+  .mizan-global-action i { top: 4px; right: 5px; }
+}
+@media(max-width:420px) {
+  .mizan-global-navigation-inner { gap: 8px; padding-inline: 8px; }
+  .mizan-global-brand { gap: 4px; font-size: 13px; }
+  .mizan-global-brand span { display: inline; }
+  .mizan-global-brand img { width: 22px; height: 22px; }
+  .mizan-global-navigation-tabs { gap: 0; padding: 2px; }
+  .mizan-global-navigation-tabs a { min-height: 30px; padding-inline: 4px; font-size: 8px; }
+  .mizan-global-coming-soon { gap: 2px; min-height: 30px; padding-inline: 2px; font-size: 8px; }
+  .mizan-global-coming-soon small { padding: 2px 3px; font-size: 6px; }
+  .mizan-global-account-action { max-width: 76px; padding-inline: 3px; gap: 3px; }
+  .mizan-global-account-action span { font-size: 8px; }
+}
 
 /* Spacious monthly overview */
 .mizan {

@@ -177,6 +177,7 @@ export interface MizanPaymentInput {
 }
 
 export interface MizanJamiyyaRecord {
+  id: string;
   title: string;
   phaseLabel: string;
   turnNumber: number;
@@ -194,6 +195,7 @@ export interface MizanJamiyyaRecord {
 }
 
 export interface MizanJamiyyaInput {
+  id?: string;
   /**
      * @minLength 2
      * @maxLength 80
@@ -230,6 +232,7 @@ export interface MizanData {
   expenses: MizanExpenseRecord[];
   payments: MizanPaymentRecord[];
   jamiyya: MizanJamiyyaRecord | null;
+  jamiyyas: MizanJamiyyaRecord[];
   previousMonthExpenses: number;
 }
 

@@ -46,7 +46,7 @@ export function MizanOnboarding({
         return false;
       }
       if (cleaned.length > 40) {
-        setError('الاسم طويل جداً، اجعله ٤٠ حرفاً أو أقل.');
+        setError('الاسم طويل جداً، اجعله 40 حرفاً أو أقل.');
         return false;
       }
       return true;
@@ -76,7 +76,7 @@ export function MizanOnboarding({
 
     const day = Number(salaryDay);
     if (!salaryDay.trim() || !Number.isInteger(day) || day < 1 || day > 31) {
-      setError('أدخل يوماً صحيحاً بين ١ و ٣١.');
+      setError('أدخل يوماً صحيحاً بين 1 و 31.');
       return false;
     }
     return true;

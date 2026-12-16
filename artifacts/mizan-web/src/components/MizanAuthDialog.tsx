@@ -17,7 +17,7 @@ export type MizanAuthDialogProps = {
   onSubmit: (username: string, password: string) => void;
 };
 const schema = z.object({
-  username: z.string().trim().toLowerCase().regex(/^[a-z0-9][a-z0-9._-]{2,23}$/, 'استخدم ٣ إلى ٢٤ حرفاً إنجليزياً أو رقماً أو الرموز . _ -'),
+  username: z.string().trim().toLowerCase().regex(/^[a-z0-9][a-z0-9._-]{2,23}$/, 'استخدم 3 إلى 24 حرفاً إنجليزياً أو رقماً أو الرموز . _ -'),
   password: z.string().min(8, 'كلمة المرور قصيرة'),
   confirmPassword: z.string().optional(),
 }).superRefine((values, context) => {
@@ -53,7 +53,7 @@ export function MizanAuthDialog({ mode, pending, error, onClose, onModeChange, o
           onSubmit(values.username, values.password);
         })}>
           <FormField control={form.control} name="username" render={({ field }) => <FormItem><FormLabel>اسم المستخدم</FormLabel><FormControl><div className="mizan-auth-input-wrap"><UserRound /><Input {...field} autoComplete="username" placeholder="مثال: sara_95" data-testid="input-auth-username" /></div></FormControl><FormMessage /></FormItem>} />
-          <FormField control={form.control} name="password" render={({ field }) => <FormItem><FormLabel>كلمة المرور</FormLabel><FormControl><div className="mizan-auth-input-wrap"><LockKeyhole /><Input {...field} type="password" autoComplete={register ? 'new-password' : 'current-password'} placeholder="٨ أحرف على الأقل" data-testid="input-auth-password" /></div></FormControl><FormMessage /></FormItem>} />
+          <FormField control={form.control} name="password" render={({ field }) => <FormItem><FormLabel>كلمة المرور</FormLabel><FormControl><div className="mizan-auth-input-wrap"><LockKeyhole /><Input {...field} type="password" autoComplete={register ? 'new-password' : 'current-password'} placeholder="8 أحرف على الأقل" data-testid="input-auth-password" /></div></FormControl><FormMessage /></FormItem>} />
           {register && <FormField control={form.control} name="confirmPassword" render={({ field }) => <FormItem><FormLabel>تأكيد كلمة المرور</FormLabel><FormControl><div className="mizan-auth-input-wrap"><LockKeyhole /><Input {...field} type="password" autoComplete="new-password" placeholder="أعيدي كتابة كلمة المرور" data-testid="input-auth-confirm-password" /></div></FormControl><FormMessage /></FormItem>} />}
           {error && <p className="mizan-auth-error" role="alert" data-testid="status-auth-error">{error}</p>}
           <Button type="submit" className="mizan-auth-submit" disabled={pending} data-testid="button-auth-submit">{pending ? <LoaderCircle className="mizan-spin" /> : <>{register ? 'إنشاء الحساب' : 'تسجيل الدخول'}<ArrowLeft /></>}</Button>

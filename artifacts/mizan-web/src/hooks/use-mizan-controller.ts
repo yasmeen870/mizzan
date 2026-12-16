@@ -28,6 +28,7 @@ type AccountSnapshot = {
   commitments: Commitment[];
   expenses: Expense[];
   jamiyya: Jamiyya | null;
+  jamiyyas: Jamiyya[];
   previousMonthExpenses: number;
 };
 
@@ -97,6 +98,7 @@ const emptyAccount = (): AccountSnapshot => ({
   commitments: [],
   expenses: [],
   jamiyya: null,
+  jamiyyas: [],
   previousMonthExpenses: 0,
 });
 
@@ -124,6 +126,7 @@ type MizanDataResponse = {
   commitments: Commitment[];
   expenses: Expense[];
   jamiyya: Jamiyya | null;
+  jamiyyas: Jamiyya[];
   previousMonthExpenses: number;
 };
 
@@ -160,6 +163,7 @@ async function loadAccount(_user: Pick<User, 'id' | 'email' | 'user_metadata'>):
     commitments: data.commitments,
     expenses: data.expenses,
     jamiyya: data.jamiyya,
+    jamiyyas: data.jamiyyas,
     previousMonthExpenses: moneyValue(data.previousMonthExpenses),
   };
 }
@@ -320,6 +324,7 @@ export function useMizanController(): MizanHomeProps & {
         ? demoExpenses
         : [];
   const jamiyya = isAuthenticated ? account.jamiyya : showGuestDemo ? demoJamiyya : null;
+  const jamiyyas = isAuthenticated ? account.jamiyyas : jamiyya ? [jamiyya] : [];
   const previousMonthExpenses = isAuthenticated
     ? account.previousMonthExpenses
     : guestHasOwnData
@@ -560,23 +565,38 @@ export function useMizanController(): MizanHomeProps & {
     return setCommitmentPayment(commitment.id, nextPaid);
   }, [commitGuestData, setCommitmentPayment, user]);
 
+  const applyJamiyyaChange = useCallback((saved: Jamiyya) => {
+    setAccount((previous) => {
+      const exists = previous.jamiyyas.some((item) => item.id === saved.id);
+      return {
+        ...previous,
+        jamiyya: previous.jamiyya?.id === saved.id || !previous.jamiyya ? saved : previous.jamiyya,
+        jamiyyas: exists
+          ? previous.jamiyyas.map((item) => item.id === saved.id ? saved : item)
+          : [...previous.jamiyyas, saved],
+      };
+    });
+  }, []);
+
   const saveJamiyyaSummary = useCallback(async (summary: Jamiyya) => {
     if (!user || !supabase) {
       setAuthError('سجّلي الدخول لحفظ ملخص الجمعية.');
-      return;
+      return null;
     }
     try {
       const saved = await mizanApiRequest<Jamiyya>('/mizan/jamiyya', {
         method: 'PUT',
-        body: summary,
+        body: { ...summary, id: summary.id ?? account.jamiyya?.id },
       });
-      if (activeUserId.current !== user.id) return;
-      setAccount((previous) => ({ ...previous, jamiyya: saved }));
+      if (activeUserId.current !== user.id) return null;
+      applyJamiyyaChange(saved);
       toast({ title: 'تم حفظ ملخص الجمعية' });
+      return saved;
     } catch (error) {
       toast({ title: 'تعذر حفظ ملخص الجمعية', description: friendlyError(error, 'راجعي الأرقام وحاولي مرة أخرى.') });
+      return null;
     }
-  }, [user]);
+  }, [account.jamiyya?.id, applyJamiyyaChange, user]);
 
   const submitAuth = useCallback(async (
     mode: AuthMode,
@@ -590,7 +610,7 @@ export function useMizanController(): MizanHomeProps & {
 
     const normalizedUsername = normalizeUsername(username);
     if (!USERNAME_PATTERN.test(normalizedUsername)) {
-      setAuthError('استخدم ٣ إلى ٢٤ حرفاً إنجليزياً أو رقماً أو الرموز . _ -');
+      setAuthError('استخدم 3 إلى 24 حرفاً إنجليزياً أو رقماً أو الرموز . _ -');
       return false;
     }
     if (password.length < 8) {
@@ -730,6 +750,7 @@ export function useMizanController(): MizanHomeProps & {
     commitments,
     expenses,
     jamiyya,
+    jamiyyas,
     previousMonthExpenses,
     onOpenAuth: () => setAuthError(null),
     onSignOut: () => void signOut(),
@@ -746,6 +767,7 @@ export function useMizanController(): MizanHomeProps & {
     onAddExpense: addExpense,
     onToggleCommitmentPaid: toggleCommitmentPaid,
     onSaveJamiyyaSummary: (summary) => void saveJamiyyaSummary(summary),
+    onJamiyyaSaved: applyJamiyyaChange,
     onRequestJamiyyaAccess: requestJamiyyaAccess,
     onAuthSubmit: submitAuth,
     authPending,

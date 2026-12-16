@@ -7,6 +7,7 @@
  */
 
 export interface MizanJamiyyaRecord {
+  id: string;
   title: string;
   phaseLabel: string;
   turnNumber: number;
