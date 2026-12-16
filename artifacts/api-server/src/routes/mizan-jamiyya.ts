@@ -7,14 +7,7 @@ import {
   CreateMizanJamiyyaMemberResponse,
   GetMizanJamiyyaDetailParams,
   GetMizanJamiyyaDetailResponse,
-  GetMizanJamiyyaInvitationsResponse,
   GetMizanJamiyyasResponse,
-  InviteMizanJamiyyaMemberBody,
-  InviteMizanJamiyyaMemberParams,
-  InviteMizanJamiyyaMemberResponse,
-  RespondMizanJamiyyaInvitationBody,
-  RespondMizanJamiyyaInvitationParams,
-  RespondMizanJamiyyaInvitationResponse,
   SetMizanJamiyyaPaymentBody,
   SetMizanJamiyyaPaymentParams,
   SetMizanJamiyyaPaymentResponse,
@@ -34,7 +27,7 @@ const router: IRouter = Router();
 type DbRow = Record<string, unknown>;
 const SAFE_SELECT_COLUMNS: Record<string, string> = {
   mizan_jamiyya_groups: "id,title,monthly_contribution,starts_on,owner_name,created_at",
-  mizan_jamiyya_members: "id,group_id,linked_account,display_name,role,status,payout_month,joined_on,created_at",
+  mizan_jamiyya_members: "id,group_id,display_name,role,payout_month,joined_on,created_at",
   mizan_jamiyya_payments: "group_id,member_id,cycle_month,amount,status,paid_at,created_at,updated_at",
 };
 
@@ -161,7 +154,6 @@ async function canManageJamiyya(auth: MizanAuthContext, groupId: string): Promis
 }
 
 function groupRecord(group: DbRow, members: DbRow[], canManage: boolean) {
-  const activeMembers = members.filter((member) => member.status === "active");
   const contribution = numberValue(group.monthly_contribution);
 
   return {
@@ -170,8 +162,8 @@ function groupRecord(group: DbRow, members: DbRow[], canManage: boolean) {
     monthlyContribution: contribution,
     startsOn: dateValue(group.starts_on),
     ownerName: typeof group.owner_name === "string" ? group.owner_name : "منسقة الجمعية",
-    memberCount: activeMembers.length,
-    expectedPayout: contribution * activeMembers.length,
+    memberCount: members.length,
+    expectedPayout: contribution * members.length,
     canManage,
   };
 }
@@ -180,8 +172,6 @@ function memberRecord(member: DbRow, monthlyPayout: number) {
   return {
     id: String(member.id),
     displayName: String(member.display_name),
-    linkedAccount: member.linked_account === true,
-    status: member.status === "invited" ? "invited" as const : "active" as const,
     role: member.role === "organizer" ? "organizer" as const : "member" as const,
     payoutMonth: member.payout_month ? dateValue(member.payout_month) : null,
     joinedOn: dateValue(member.joined_on),
@@ -192,22 +182,9 @@ function memberRecord(member: DbRow, monthlyPayout: number) {
 function memberPayoutAmount(member: DbRow, members: DbRow[], monthlyContribution: number): number {
   const payoutMonth = dateValue(member.payout_month);
   const contributors = members.filter(
-    (candidate) => candidate.status === "active" && dateValue(candidate.joined_on) <= payoutMonth,
+    (candidate) => dateValue(candidate.joined_on) <= payoutMonth,
   ).length;
   return monthlyContribution * contributors;
-}
-
-function invitationRecord(row: DbRow) {
-  return {
-    id: String(row.id),
-    groupId: String(row.group_id),
-    groupTitle: String(row.group_title),
-    inviterName: String(row.inviter_name),
-    targetUsername: String(row.target_username),
-    monthlyContribution: numberValue(row.monthly_contribution),
-    status: row.status === "accepted" || row.status === "declined" ? row.status : "pending",
-    createdAt: typeof row.created_at === "string" ? row.created_at : new Date(0).toISOString(),
-  };
 }
 
 router.get("/mizan/jamiyyas", async (req, res): Promise<void> => {
@@ -318,8 +295,7 @@ router.get("/mizan/jamiyyas/:groupId/cycles/:cycleMonth", async (req, res): Prom
       loaded.members,
       await canManageJamiyya(auth, params.data.groupId),
     );
-    const activeMembers = loaded.members.filter((member) => member.status === "active");
-    const payments = activeMembers.map((member) => {
+    const payments = loaded.members.map((member) => {
       const stored = paymentByMember.get(String(member.id));
       const notDue = dateValue(member.joined_on) > cycleMonth;
       const paid = !notDue && stored?.status === "paid";
@@ -381,7 +357,7 @@ router.post("/mizan/jamiyyas/:groupId/members", async (req, res): Promise<void> 
     }
     const inserted = records(await mizanSupabaseRest<DbRow[]>(
       auth,
-      "mizan_jamiyya_members?select=id,group_id,linked_account,display_name,role,status,payout_month,joined_on,created_at",
+      "mizan_jamiyya_members?select=id,group_id,display_name,role,payout_month,joined_on,created_at",
       {
         method: "POST",
         body: {
@@ -487,132 +463,6 @@ router.patch("/mizan/jamiyyas/:groupId/members/:memberId", async (req, res): Pro
     res.json(value);
   } catch (error) {
     jamiyyaError(req, res, error, "تعذر تحديث بيانات العضو.");
-  }
-});
-
-router.post("/mizan/jamiyyas/:groupId/invites", async (req, res): Promise<void> => {
-  const auth = await authenticated(req, res);
-  if (!auth) return;
-  const params = InviteMizanJamiyyaMemberParams.safeParse(req.params);
-  const parsed = InviteMizanJamiyyaMemberBody.safeParse(req.body);
-  if (!params.success || !parsed.success || !isMonthStart(parsed.data.payoutMonth)) {
-    res.status(400).json({ error: "أدخلي اسم المستخدم وشهر القبض بشكل صحيح." });
-    return;
-  }
-
-  try {
-    const group = await loadGroup(auth, params.data.groupId);
-    if (!group) {
-      res.status(404).json({ error: "لم يتم العثور على الجمعية." });
-      return;
-    }
-    if (dateKey(parsed.data.payoutMonth) < dateValue(group.group.starts_on)) {
-      res.status(400).json({ error: "شهر الاستلام يجب أن يكون في بداية الجمعية أو بعدها." });
-      return;
-    }
-    const created = await mizanSupabaseRest<unknown>(
-      auth,
-      "rpc/mizan_create_jamiyya_invitation",
-      {
-        method: "POST",
-        body: {
-          p_group_id: params.data.groupId,
-          p_username: parsed.data.username.trim(),
-          p_payout_month: dateKey(parsed.data.payoutMonth),
-        },
-      },
-    );
-    const row = firstRecord(created);
-    if (!row) {
-      res.status(502).json({ error: "تعذر تأكيد إرسال طلب الانضمام." });
-      return;
-    }
-    const value = invitationRecord(row);
-    if (!InviteMizanJamiyyaMemberResponse.safeParse(value).success) {
-      res.status(502).json({ error: "تعذر إرسال طلب الانضمام بشكل صحيح." });
-      return;
-    }
-    res.status(201).json(value);
-  } catch (error) {
-    jamiyyaError(
-      req,
-      res,
-      error,
-      "تعذر إرسال طلب الانضمام.",
-      "لم نعثر على اسم المستخدم في ميزان.",
-    );
-  }
-});
-
-router.get("/mizan/jamiyya-invitations", async (req, res): Promise<void> => {
-  const auth = await authenticated(req, res);
-  if (!auth) return;
-
-  try {
-    const invitationRows = records(await mizanSupabaseRest<unknown>(
-      auth,
-      "rpc/mizan_get_jamiyya_invitations",
-      { method: "POST", body: {} },
-    ));
-    const result = {
-      incoming: invitationRows
-        .filter((row) => row.direction === "incoming")
-        .map(invitationRecord),
-      outgoing: invitationRows
-        .filter((row) => row.direction === "outgoing")
-        .map(invitationRecord),
-    };
-    if (!GetMizanJamiyyaInvitationsResponse.safeParse(result).success) {
-      res.status(502).json({ error: "تعذر قراءة طلبات الانضمام بشكل صحيح." });
-      return;
-    }
-    res.json(result);
-  } catch (error) {
-    jamiyyaError(req, res, error, "تعذر تحميل طلبات الانضمام.");
-  }
-});
-
-router.post("/mizan/jamiyya-invitations/:requestId/respond", async (req, res): Promise<void> => {
-  const auth = await authenticated(req, res);
-  if (!auth) return;
-  const params = RespondMizanJamiyyaInvitationParams.safeParse(req.params);
-  const parsed = RespondMizanJamiyyaInvitationBody.safeParse(req.body);
-  if (!params.success || !parsed.success) {
-    res.status(400).json({ error: "اختاري قبول الطلب أو رفضه." });
-    return;
-  }
-
-  try {
-    const response = await mizanSupabaseRest<unknown>(
-      auth,
-      "rpc/mizan_respond_jamiyya_invitation",
-      {
-        method: "POST",
-        body: {
-          p_request_id: params.data.requestId,
-          p_accept: parsed.data.accept,
-        },
-      },
-    );
-    const row = firstRecord(response);
-    if (!row) {
-      res.status(502).json({ error: "تعذر تأكيد قرارك على الطلب." });
-      return;
-    }
-    const value = invitationRecord(row);
-    if (!RespondMizanJamiyyaInvitationResponse.safeParse(value).success) {
-      res.status(502).json({ error: "تعذر تحديث طلب الانضمام بشكل صحيح." });
-      return;
-    }
-    res.json(value);
-  } catch (error) {
-    jamiyyaError(
-      req,
-      res,
-      error,
-      "تعذر تحديث طلب الانضمام.",
-      "هذا الطلب غير متاح أو لم يعد ينتظر الرد.",
-    );
   }
 });
 

@@ -511,110 +511,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
-  /mizan/jamiyyas/{groupId}/invites:
-    post:
-      operationId: inviteMizanJamiyyaMember
-      tags: [mizan]
-      summary: Invite a Mizan user to request membership approval
-      security:
-        - bearerAuth: []
-      parameters:
-        - in: path
-          name: groupId
-          required: true
-          schema:
-            type: string
-            format: uuid
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/MizanJamiyyaInviteInput"
-      responses:
-        "201":
-          description: Join request sent
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/MizanJamiyyaInviteRequest"
-        "400":
-          description: Invalid or unavailable username
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiError"
-        "401":
-          description: Missing or invalid session
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiError"
-  /mizan/jamiyya-invitations:
-    get:
-      operationId: getMizanJamiyyaInvitations
-      tags: [mizan]
-      summary: List incoming and outgoing jamiyya join requests
-      security:
-        - bearerAuth: []
-      responses:
-        "200":
-          description: Invitations relevant to the authenticated user
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/MizanJamiyyaInvitations"
-        "401":
-          description: Missing or invalid session
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiError"
-  /mizan/jamiyya-invitations/{requestId}/respond:
-    post:
-      operationId: respondMizanJamiyyaInvitation
-      tags: [mizan]
-      summary: Accept or decline an incoming jamiyya request
-      security:
-        - bearerAuth: []
-      parameters:
-        - in: path
-          name: requestId
-          required: true
-          schema:
-            type: string
-            format: uuid
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/MizanJamiyyaInvitationResponseInput"
-      responses:
-        "200":
-          description: Updated join request
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/MizanJamiyyaInviteRequest"
-        "400":
-          description: Request is no longer pending
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiError"
-        "401":
-          description: Missing or invalid session
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiError"
-        "404":
-          description: Request not found
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiError"
   /mizan/jamiyyas/{groupId}/payments/{memberId}:
     put:
       operationId: setMizanJamiyyaPayment
@@ -839,13 +735,11 @@ components:
       properties:
         id: { type: string, format: uuid }
         displayName: { type: string }
-        linkedAccount: { type: boolean }
-        status: { type: string, enum: [active, invited] }
         role: { type: string, enum: [organizer, member] }
         payoutMonth: { type: ["string", "null"], format: date }
         joinedOn: { type: string, format: date }
         payoutAmount: { type: number }
-      required: [id, displayName, linkedAccount, status, role, payoutMonth, joinedOn, payoutAmount]
+      required: [id, displayName, role, payoutMonth, joinedOn, payoutAmount]
     MizanJamiyyaMemberInput:
       type: object
       properties:
@@ -858,39 +752,6 @@ components:
         displayName: { type: string, minLength: 1, maxLength: 80 }
         role: { type: string, enum: [organizer, member] }
         payoutMonth: { type: string, format: date }
-    MizanJamiyyaInviteInput:
-      type: object
-      properties:
-        username: { type: string, minLength: 3, maxLength: 24 }
-        payoutMonth: { type: string, format: date }
-      required: [username, payoutMonth]
-    MizanJamiyyaInviteRequest:
-      type: object
-      properties:
-        id: { type: string, format: uuid }
-        groupId: { type: string, format: uuid }
-        groupTitle: { type: string }
-        inviterName: { type: string }
-        targetUsername: { type: string }
-        monthlyContribution: { type: number }
-        status: { type: string, enum: [pending, accepted, declined] }
-        createdAt: { type: string, format: date-time }
-      required: [id, groupId, groupTitle, inviterName, targetUsername, monthlyContribution, status, createdAt]
-    MizanJamiyyaInvitations:
-      type: object
-      properties:
-        incoming:
-          type: array
-          items: { $ref: "#/components/schemas/MizanJamiyyaInviteRequest" }
-        outgoing:
-          type: array
-          items: { $ref: "#/components/schemas/MizanJamiyyaInviteRequest" }
-      required: [incoming, outgoing]
-    MizanJamiyyaInvitationResponseInput:
-      type: object
-      properties:
-        accept: { type: boolean }
-      required: [accept]
     MizanJamiyyaPayment:
       type: object
       properties:

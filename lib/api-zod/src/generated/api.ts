@@ -462,10 +462,9 @@ export const GetMizanJamiyyaDetailResponse = zod.object({
   "members": zod.array(zod.object({
   "id": zod.uuid(),
   "displayName": zod.string(),
-  "linkedAccount": zod.boolean(),
-  "status": zod.enum(['active', 'invited']),
   "role": zod.enum(['organizer', 'member']),
   "payoutMonth": zod.coerce.date().nullable(),
+  "joinedOn": zod.coerce.date(),
   "payoutAmount": zod.number()
 })),
   "payments": zod.array(zod.object({
@@ -473,7 +472,7 @@ export const GetMizanJamiyyaDetailResponse = zod.object({
   "memberName": zod.string(),
   "cycleMonth": zod.coerce.date(),
   "amount": zod.number(),
-  "status": zod.enum(['paid', 'unpaid']),
+  "status": zod.enum(['paid', 'unpaid', 'not_due']),
   "paidAt": zod.coerce.date().nullable()
 })),
   "cycleMonth": zod.coerce.date(),
@@ -502,10 +501,9 @@ export const CreateMizanJamiyyaMemberBody = zod.object({
 export const CreateMizanJamiyyaMemberResponse = zod.object({
   "id": zod.uuid(),
   "displayName": zod.string(),
-  "linkedAccount": zod.boolean(),
-  "status": zod.enum(['active', 'invited']),
   "role": zod.enum(['organizer', 'member']),
   "payoutMonth": zod.coerce.date().nullable(),
+  "joinedOn": zod.coerce.date(),
   "payoutAmount": zod.number()
 })
 
@@ -532,90 +530,10 @@ export const UpdateMizanJamiyyaMemberBody = zod.object({
 export const UpdateMizanJamiyyaMemberResponse = zod.object({
   "id": zod.uuid(),
   "displayName": zod.string(),
-  "linkedAccount": zod.boolean(),
-  "status": zod.enum(['active', 'invited']),
   "role": zod.enum(['organizer', 'member']),
   "payoutMonth": zod.coerce.date().nullable(),
+  "joinedOn": zod.coerce.date(),
   "payoutAmount": zod.number()
-})
-
-
-/**
- * @summary Invite a Mizan user to request membership approval
- */
-export const InviteMizanJamiyyaMemberParams = zod.object({
-  "groupId": zod.uuid()
-})
-
-export const inviteMizanJamiyyaMemberBodyUsernameMin = 3;
-export const inviteMizanJamiyyaMemberBodyUsernameMax = 24;
-
-
-
-export const InviteMizanJamiyyaMemberBody = zod.object({
-  "username": zod.string().min(inviteMizanJamiyyaMemberBodyUsernameMin).max(inviteMizanJamiyyaMemberBodyUsernameMax),
-  "payoutMonth": zod.coerce.date()
-})
-
-export const InviteMizanJamiyyaMemberResponse = zod.object({
-  "id": zod.uuid(),
-  "groupId": zod.uuid(),
-  "groupTitle": zod.string(),
-  "inviterName": zod.string(),
-  "targetUsername": zod.string(),
-  "monthlyContribution": zod.number(),
-  "status": zod.enum(['pending', 'accepted', 'declined']),
-  "createdAt": zod.coerce.date()
-})
-
-
-/**
- * @summary List incoming and outgoing jamiyya join requests
- */
-export const GetMizanJamiyyaInvitationsResponse = zod.object({
-  "incoming": zod.array(zod.object({
-  "id": zod.uuid(),
-  "groupId": zod.uuid(),
-  "groupTitle": zod.string(),
-  "inviterName": zod.string(),
-  "targetUsername": zod.string(),
-  "monthlyContribution": zod.number(),
-  "status": zod.enum(['pending', 'accepted', 'declined']),
-  "createdAt": zod.coerce.date()
-})),
-  "outgoing": zod.array(zod.object({
-  "id": zod.uuid(),
-  "groupId": zod.uuid(),
-  "groupTitle": zod.string(),
-  "inviterName": zod.string(),
-  "targetUsername": zod.string(),
-  "monthlyContribution": zod.number(),
-  "status": zod.enum(['pending', 'accepted', 'declined']),
-  "createdAt": zod.coerce.date()
-}))
-})
-
-
-/**
- * @summary Accept or decline an incoming jamiyya request
- */
-export const RespondMizanJamiyyaInvitationParams = zod.object({
-  "requestId": zod.uuid()
-})
-
-export const RespondMizanJamiyyaInvitationBody = zod.object({
-  "accept": zod.boolean()
-})
-
-export const RespondMizanJamiyyaInvitationResponse = zod.object({
-  "id": zod.uuid(),
-  "groupId": zod.uuid(),
-  "groupTitle": zod.string(),
-  "inviterName": zod.string(),
-  "targetUsername": zod.string(),
-  "monthlyContribution": zod.number(),
-  "status": zod.enum(['pending', 'accepted', 'declined']),
-  "createdAt": zod.coerce.date()
 })
 
 
@@ -637,7 +555,7 @@ export const SetMizanJamiyyaPaymentResponse = zod.object({
   "memberName": zod.string(),
   "cycleMonth": zod.coerce.date(),
   "amount": zod.number(),
-  "status": zod.enum(['paid', 'unpaid']),
+  "status": zod.enum(['paid', 'unpaid', 'not_due']),
   "paidAt": zod.coerce.date().nullable()
 })
 

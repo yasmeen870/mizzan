@@ -6,15 +6,13 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { MizanJamiyyaMemberRole } from './mizanJamiyyaMemberRole';
-import type { MizanJamiyyaMemberStatus } from './mizanJamiyyaMemberStatus';
 
 export interface MizanJamiyyaMember {
   id: string;
   displayName: string;
-  linkedAccount: boolean;
-  status: MizanJamiyyaMemberStatus;
   role: MizanJamiyyaMemberRole;
   /** @nullable */
   payoutMonth: Date | null;
+  joinedOn: Date;
   payoutAmount: number;
 }

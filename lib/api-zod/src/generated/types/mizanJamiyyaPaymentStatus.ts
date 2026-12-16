@@ -12,4 +12,5 @@ export type MizanJamiyyaPaymentStatus = typeof MizanJamiyyaPaymentStatus[keyof t
 export const MizanJamiyyaPaymentStatus = {
   paid: 'paid',
   unpaid: 'unpaid',
+  not_due: 'not_due',
 } as const;
