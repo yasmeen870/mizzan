@@ -450,25 +450,37 @@ export function MizanHome(props: MizanHomeProps) {
           </div>
         </section>
       ) : <>
-        <div className="mizan-action-row">
-          <button type="button" className="mizan-add-action" onClick={() => signedAction(() => setModal('commitment'))} data-testid="button-add-commitment"><span><CreditCard /></span><span><b>أضيفي التزاماً</b><small>اشتراك أو قسط</small></span><Plus /></button>
-          <button type="button" className="mizan-add-action expense" onClick={() => setModal('expense')} data-testid="button-add-expense"><span><Wallet /></span><span><b>سجّلي مصروفاً</b><small>مصروف اليوم</small></span><Plus /></button>
-        </div>
         {(profile?.isSample || jamiyya?.isSample || commitments.some((item) => item.isSample) || expenses.some((item) => item.isSample)) && <div className="mizan-sample-banner" role="note" data-testid="status-sample-data"><Sparkles /><span>بعض الأرقام المعروضة بيانات تجريبية للتوضيح.</span><b>عينة</b></div>}
         <div className="mizan-columns">
           <section className="mizan-overview" aria-labelledby="mizan-overview-title">
             <div className="mizan-section-head"><h2 id="mizan-overview-title">نظرة شاملة على أموالك الخارجة</h2></div>
             <div className="mizan-outgoing-grid">
-              <button className="mizan-summary-card" type="button" onClick={() => setDetails('commitments')} aria-label="عرض تفاصيل التزاماتي" data-testid="button-commitments-details">
-                <span className="mizan-summary-top"><span className="mizan-summary-title">التزاماتي</span><span className="mizan-summary-icon"><CreditCard /></span></span>
-                <div className="mizan-summary-value" data-testid="text-commitments-total">{money(commitmentsTotal)}<small>د.ك</small></div>
-                <div className="mizan-summary-caption">مبالغ متوقعة شهرياً</div><ChevronLeft className="mizan-summary-open" />
-              </button>
-              <button className="mizan-summary-card" type="button" onClick={() => setDetails('expenses')} aria-label="عرض تفاصيل مصاريفي" data-testid="button-expenses-details">
-                <span className="mizan-summary-top"><span className="mizan-summary-title">مصاريفي</span><span className="mizan-summary-icon"><Wallet /></span></span>
-                <div className="mizan-summary-value" data-testid="text-expenses-total">{money(expensesTotal)}<small>د.ك</small></div>
-                <div className="mizan-summary-caption">مبالغ فعلية</div><ChevronLeft className="mizan-summary-open" />
-              </button>
+              <article className="mizan-summary-card">
+                <div className="mizan-summary-top">
+                  <span className="mizan-summary-title">التزاماتي</span>
+                  <div className="mizan-summary-top-actions">
+                    <button type="button" className="mizan-summary-add" onClick={() => signedAction(() => setModal('commitment'))} data-testid="button-add-commitment"><Plus size={13} /> إضافة</button>
+                    <span className="mizan-summary-icon"><CreditCard /></span>
+                  </div>
+                </div>
+                <button className="mizan-summary-details" type="button" onClick={() => setDetails('commitments')} aria-label="عرض تفاصيل التزاماتي" data-testid="button-commitments-details">
+                  <div className="mizan-summary-value" data-testid="text-commitments-total">{money(commitmentsTotal)}<small>د.ك</small></div>
+                  <div className="mizan-summary-caption">مبالغ متوقعة شهرياً</div><ChevronLeft className="mizan-summary-open" />
+                </button>
+              </article>
+              <article className="mizan-summary-card">
+                <div className="mizan-summary-top">
+                  <span className="mizan-summary-title">مصاريفي</span>
+                  <div className="mizan-summary-top-actions">
+                    <button type="button" className="mizan-summary-add" onClick={() => setModal('expense')} data-testid="button-add-expense"><Plus size={13} /> إضافة</button>
+                    <span className="mizan-summary-icon"><Wallet /></span>
+                  </div>
+                </div>
+                <button className="mizan-summary-details" type="button" onClick={() => setDetails('expenses')} aria-label="عرض تفاصيل مصاريفي" data-testid="button-expenses-details">
+                  <div className="mizan-summary-value" data-testid="text-expenses-total">{money(expensesTotal)}<small>د.ك</small></div>
+                  <div className="mizan-summary-caption">مبالغ فعلية</div><ChevronLeft className="mizan-summary-open" />
+                </button>
+              </article>
             </div>
             <div className="mizan-chart-card" role="img" aria-label={`مقارنة الالتزامات ${money(commitmentsTotal)} دينار والمصاريف ${money(expensesTotal)} دينار`}>
               <h3 className="mizan-chart-title">مقارنة هذا الشهر</h3>
