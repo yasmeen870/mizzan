@@ -37,10 +37,13 @@ do $$
 declare
   duplicate_usernames text;
 begin
-  select pg_catalog.string_agg(lower(username), ', ' order by lower(username))
+  select pg_catalog.string_agg(
+    duplicates.normalized_username,
+    ', ' order by duplicates.normalized_username
+  )
     into duplicate_usernames
   from (
-    select username
+    select lower(username) as normalized_username
     from public.profiles
     where username is not null
     group by lower(username)
@@ -63,16 +66,19 @@ revoke all on public.profiles from public, anon, authenticated;
 grant select, insert, update on public.profiles to authenticated;
 
 drop policy if exists profiles_select_own on public.profiles;
+drop policy if exists "read own profile" on public.profiles;
 create policy profiles_select_own
   on public.profiles for select to authenticated
   using ((select auth.uid()) = id);
 
 drop policy if exists profiles_insert_own on public.profiles;
+drop policy if exists "insert own profile" on public.profiles;
 create policy profiles_insert_own
   on public.profiles for insert to authenticated
   with check ((select auth.uid()) = id);
 
 drop policy if exists profiles_update_own on public.profiles;
+drop policy if exists "update own profile" on public.profiles;
 create policy profiles_update_own
   on public.profiles for update to authenticated
   using ((select auth.uid()) = id)
@@ -794,6 +800,16 @@ revoke all on function public.validate_expense_payment_link()
   from public, anon, authenticated;
 revoke all on function public.set_updated_at()
   from public, anon, authenticated;
+
+-- Keep the existing database event trigger working as postgres, but do not
+-- expose its SECURITY DEFINER function through the public API roles.
+do $$
+begin
+  if pg_catalog.to_regprocedure('public.rls_auto_enable()') is not null then
+    execute 'revoke all on function public.rls_auto_enable() from public, anon, authenticated';
+  end if;
+end;
+$$;
 
 revoke all on function public.record_commitment_expense(
   uuid, uuid, uuid, text, numeric, date, text
