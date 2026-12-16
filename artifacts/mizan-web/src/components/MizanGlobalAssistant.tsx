@@ -49,8 +49,7 @@ export function MizanGlobalAssistant({
   children: ReactNode;
 }) {
   const userId = controller.mode === 'authenticated' ? controller.userId : null;
-  const accountUsername = controller.profile?.username?.trim().replace(/^@/, '') || '';
-  const accountLabel = accountUsername ? `@${accountUsername}` : 'حسابي';
+  const accountLabel = controller.profile?.displayName?.trim() || 'حسابي';
   const [location, setLocation] = useLocation();
   const activeUserId = useRef(userId);
   activeUserId.current = userId;
