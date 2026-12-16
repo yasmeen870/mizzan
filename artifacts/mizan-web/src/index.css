@@ -979,6 +979,10 @@ html { scrollbar-gutter: stable; }
 }
 .mizan-hero-expense-btn { display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 16px;border:0;border-radius:12px;background:var(--mizan-gold);color:var(--mizan-text);font:700 12px 'Tajawal',sans-serif;cursor:pointer;box-shadow:none;transition:transform .16s ease,background .16s ease; }
 .mizan-hero-expense-btn:hover { transform:translateY(-1px);background:#d5af59; }
+.mizan-hero-income-btn { display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 16px;border:1px solid #ffffff42;border-radius:12px;background:#ffffff13;color:#fff;font:700 12px 'Tajawal',sans-serif;cursor:pointer;transition:transform .16s ease,background .16s ease; }
+.mizan-hero-income-btn:hover { transform:translateY(-1px);background:#ffffff24; }
+.mizan-balance-lines { position:absolute;inset:0;z-index:0;width:100%;height:100%;pointer-events:none; }
+.mizan-balance-lines path { fill:none;stroke:#fff;stroke-opacity:.18;stroke-width:1.2;vector-effect:non-scaling-stroke; }
 .mizan-payment.paid { border-color:var(--mizan-border);background:var(--mizan-card); }
 .mizan-payment.paid .mizan-payment-icon { background:#F1F4F2;color:var(--mizan-muted); }
 .mizan-pay-toggle { margin-top:4px;padding:3px 9px;border:1px solid #3d5a402b;border-radius:999px;background:#fffdf8;color:var(--olive);font:700 10px 'Tajawal',sans-serif;cursor:pointer;transition:background .16s ease; }

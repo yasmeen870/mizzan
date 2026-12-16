@@ -449,6 +449,10 @@
   font-size: 11px;
   font-weight: 700;
 }
+.commitment-type.type-subscription { background: #e7f0f5; color: #3d697f; }
+.commitment-type.type-jamiyya { background: #f6eedc; color: #80652f; }
+.commitment-type.type-installment { background: #eeeaf5; color: #65517e; }
+.commitment-type.type-expense { background: #f8e9e7; color: #8a4b43; }
 
 .commitment-details {
   display: flex;
@@ -806,7 +810,9 @@
 .commitment-entry:hover { border-color: #bdcbbf; box-shadow: 0 5px 16px #314a340d; }
 .commitment-entry.is-open { border-color: #9eb39e; }
 .commitment-entry.is-jamiyya { border-inline-start: 3px solid #c7a450; }
-.commitment-entry.is-expense { border-inline-start: 3px solid #8ba18d; }
+.commitment-entry.is-expense { border-inline-start: 3px solid #bc756c; }
+.commitment-entry.is-subscription { border-inline-start: 3px solid #6e9ab0; }
+.commitment-entry.is-installment { border-inline-start: 3px solid #8c79a9; }
 .commitment-row-trigger {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;

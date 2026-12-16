@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useLocation } from 'wouter';
-import { Bell, CalendarDays, Check, ChevronLeft, CircleHelp, LogIn, Plus, Scale, Sparkles, UserCog, Wallet, X } from 'lucide-react';
+import { Bell, CalendarDays, Check, ChevronLeft, CircleHelp, HandCoins, LogIn, Plus, Scale, Sparkles, UserCog, Wallet, X } from 'lucide-react';
 import { MizanAuthDialog, type AuthMode } from './components/MizanAuthDialog';
 import { MizanOnboarding, type OnboardingPayload } from './components/MizanOnboarding';
 import { useMizanTypewriter } from './components/useMizanTypewriter';
@@ -66,7 +66,7 @@ export type MizanHomeProps = {
   onOpenAssistant?: () => void;
 };
 
-type ModalKind = 'salary' | 'commitment' | 'expense' | 'jamiyya' | 'account' | null;
+type ModalKind = 'salary' | 'income' | 'commitment' | 'expense' | 'jamiyya' | 'account' | null;
 function timeGreeting() {
   const hour = new Date().getHours();
   return hour >= 4 && hour < 12 ? 'صباح الخير' : 'مساء الخير';
@@ -85,6 +85,7 @@ const addDays = (days: number) => {
   return date.toISOString().slice(0, 10);
 };
 const salarySchema = z.object({ amount: z.coerce.number().positive('أدخلي مبلغاً صحيحاً') });
+const additionalIncomeSchema = z.object({ amount: z.coerce.number().positive('أدخلي مبلغاً صحيحاً') });
 const accountSchema = z.object({
   displayName: z.string().trim().min(2, 'اكتب اسماً من حرفين على الأقل').max(40, 'الاسم طويل جداً'),
   email: z.string().trim().refine((v) => v === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), 'أدخل بريداً إلكترونياً صحيحاً'),
@@ -200,6 +201,7 @@ export function MizanHome(props: MizanHomeProps) {
   const hasSalary = profile?.salary != null && profile.salary > 0;
   const needsSalarySetup = mode === 'authenticated' && !loading && Boolean(profile) && !hasSalary;
   const salaryForm = useForm<z.infer<typeof salarySchema>>({ resolver: zod4Resolver(salarySchema), defaultValues: { amount: profile?.salary ?? 0 } });
+  const additionalIncomeForm = useForm<z.infer<typeof additionalIncomeSchema>>({ resolver: zod4Resolver(additionalIncomeSchema), defaultValues: { amount: 0 } });
   const accountForm = useForm<z.infer<typeof accountSchema>>({
     resolver: zod4Resolver(accountSchema),
     defaultValues: {
@@ -222,6 +224,7 @@ export function MizanHome(props: MizanHomeProps) {
   const closeModal = () => {
     setModal(null);
     salaryForm.reset({ amount: profile?.salary ?? 0 });
+    additionalIncomeForm.reset({ amount: 0 });
     commitmentForm.reset({ name: '', amount: 0, paymentDay: Math.min(Number(today.slice(-2)), 28), kind: 'subscription', remainingInstallments: null });
     expenseForm.reset({ amount: 0, category: 'food', note: '' });
     setFormSaving(false);
@@ -268,6 +271,11 @@ export function MizanHome(props: MizanHomeProps) {
       </section>
 
       <section className="mizan-balance" aria-label="المتبقي هذا الشهر">
+        <svg className="mizan-balance-lines" viewBox="0 0 1200 280" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M-35 232 C160 150 285 143 438 203 S720 257 875 171 S1095 87 1240 142" />
+          <path d="M-45 258 C135 180 305 174 455 226 S724 278 892 194 S1103 116 1248 167" />
+          <path d="M-40 199 C148 123 291 116 425 166 S694 222 854 139 S1089 61 1245 116" />
+        </svg>
         <span className="mizan-period">{dateMonth}</span>
         <div className="mizan-eyebrow">المتبقي هذا الشهر</div>
         <div className="mizan-amount" data-testid="text-remaining-balance">{!hasSalary ? money(0) : money(remaining)}<small>د.ك</small></div>
@@ -275,6 +283,9 @@ export function MizanHome(props: MizanHomeProps) {
           {!hasSalary ? <><Plus size={15} /> أضيفي راتبك</> : <>الراتب الشهري · {money(profile!.salary!)} د.ك <ChevronLeft size={14} /></>}
         </button>
         <div className="mizan-balance-foot">
+          <button type="button" className="mizan-hero-income-btn" onClick={() => { additionalIncomeForm.reset({ amount: 0 }); setModal('income'); }} data-testid="button-hero-add-income">
+            <HandCoins size={16} /> دخل إضافي
+          </button>
           <button type="button" className="mizan-hero-expense-btn" onClick={() => setModal('expense')} data-testid="button-hero-add-expense">
             <Wallet size={15} /> سجّلي مصروفك
           </button>
@@ -382,6 +393,7 @@ export function MizanHome(props: MizanHomeProps) {
       <section className="mizan-dialog" role="dialog" aria-modal="true" aria-labelledby="mizan-dialog-title" onClick={(event) => event.stopPropagation()} data-testid={`dialog-${modal}`}>
         <button type="button" className="mizan-dialog-x" onClick={closeModal} aria-label="إغلاق" data-testid="button-close-dialog"><X /></button>
         {modal === 'salary' && <><h2 id="mizan-dialog-title">راتبك الشهري</h2><Form {...salaryForm}><form onSubmit={salaryForm.handleSubmit((values) => { onSaveSalary(values.amount); closeModal(); })} className="mizan-form"><FormField control={salaryForm.control} name="amount" render={({ field }) => <FormItem><FormLabel>الراتب بالدينار الكويتي</FormLabel><FormControl><Input {...field} type="number" min="0" step="0.01" inputMode="decimal" data-testid="input-salary" /></FormControl><FormMessage /></FormItem>} /><FormActions close={closeModal} /></form></Form></>}
+        {modal === 'income' && <><h2 id="mizan-dialog-title">دخل إضافي</h2><Form {...additionalIncomeForm}><form onSubmit={additionalIncomeForm.handleSubmit((values) => { const updatedSalary = Math.round((((profile?.salary ?? 0) + values.amount) + Number.EPSILON) * 100) / 100; onSaveSalary(updatedSalary); closeModal(); })} className="mizan-form"><FormField control={additionalIncomeForm.control} name="amount" render={({ field }) => <FormItem><FormLabel>المبلغ الإضافي · د.ك</FormLabel><FormControl><Input {...field} type="number" min="0.01" step="0.01" inputMode="decimal" autoFocus data-testid="input-additional-income-amount" /></FormControl><FormMessage /></FormItem>} /><FormActions close={closeModal} submit="إضافة إلى الراتب" /></form></Form></>}
         {modal === 'commitment' && <><h2 id="mizan-dialog-title">إضافة التزام</h2><Form {...commitmentForm}><form onSubmit={commitmentForm.handleSubmit(async (values) => {
           setFormSaving(true);
           const dueDate = `${today.slice(0, 7)}-${String(values.paymentDay).padStart(2, '0')}`;

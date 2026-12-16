@@ -547,7 +547,7 @@ export function MizanCommitmentsPage(props: Props) {
                   aria-label={`فتح جمعية ${item.title}`}
                 >
                   <span className="commitment-entry-main">
-                    <span className="commitment-type">جمعية</span>
+                     <span className="commitment-type type-jamiyya">جمعية</span>
                     <strong>{item.title}</strong>
                   </span>
                   <strong className="commitment-entry-amount">{money(item.contributionAmount)} <small>د.ك</small></strong>
@@ -572,7 +572,7 @@ export function MizanCommitmentsPage(props: Props) {
                   data-testid={`button-expand-expense-${item.id}`}
                 >
                   <span className="commitment-entry-main">
-                    <span className="commitment-type">مصروف شخصي</span>
+                    <span className="commitment-type type-expense">مصروف شخصي</span>
                     <strong>{item.name}</strong>
                   </span>
                   <strong className="commitment-entry-amount">{money(item.amount)} <small>د.ك</small></strong>
@@ -589,7 +589,7 @@ export function MizanCommitmentsPage(props: Props) {
             const status = isPaid ? 'تم الدفع' : days >= 0 && days <= 3 ? 'قريب خلال 3 أيام' : 'قادم';
             const isExpanded = expandedEntryKey === entry.key;
             const detailsId = `commitment-details-${entry.key}`;
-            return <article className={`commitment-entry${isExpanded ? ' is-open' : ''}`} key={entry.key} data-testid={`commitment-card-${item.id}`}>
+            return <article className={`commitment-entry is-${item.kind}${isExpanded ? ' is-open' : ''}`} key={entry.key} data-testid={`commitment-card-${item.id}`}>
               <button
                 type="button"
                 className="commitment-row-trigger"
@@ -599,7 +599,7 @@ export function MizanCommitmentsPage(props: Props) {
                 data-testid={`button-expand-commitment-${item.id}`}
               >
                 <span className="commitment-entry-main">
-                  <span className="commitment-type">{kindLabels[item.kind]}</span>
+                  <span className={`commitment-type type-${item.kind}`}>{kindLabels[item.kind]}</span>
                   <strong>{item.name}</strong>
                 </span>
                 <strong className="commitment-entry-amount">{money(item.amount)} <small>د.ك</small></strong>
