@@ -135,7 +135,7 @@ export function MizanAiAssistant({
   };
 
   return (
-    <div className="mizan-ai-root" dir="rtl" lang="ar">
+    <div className={`mizan-ai-root${open ? ' is-open' : ''}`} dir="rtl" lang="ar">
       {!open && (
         <button
           ref={launcherRef}

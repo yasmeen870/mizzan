@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
@@ -6,6 +6,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
 import { MizanHome } from './MizanHome';
 import { MizanAccountPage } from './components/MizanAccountPage';
+import { MizanGlobalAssistant, useMizanAssistantControls } from './components/MizanGlobalAssistant';
 import { MizanCommitmentsPage } from './MizanCommitmentsPage';
 import { useMizanController } from './hooks/use-mizan-controller';
 import {
@@ -16,34 +17,52 @@ import {
 } from 'wouter';
 
 const queryClient = new QueryClient();
+type MizanController = ReturnType<typeof useMizanController>;
+const MizanControllerContext = createContext<MizanController | null>(null);
+
+function useSharedMizanController() {
+  const controller = useContext(MizanControllerContext);
+  if (!controller) throw new Error('Mizan routes must be rendered inside the shared controller.');
+  return controller;
+}
 
 function Router() {
+  const controller = useMizanController();
   return (
-    // Keep a shared shell (sidebar, navbar) outside the boundary so it
-    // survives a page crash.
-    <RoutedErrorBoundary>
-      <Switch>
-        <Route path="/" component={MizanRoute} />
-        <Route path="/commitments" component={MizanCommitmentsRoute} />
-        <Route path="/account" component={MizanAccountRoute} />
-        <Route component={NotFound} />
-      </Switch>
-    </RoutedErrorBoundary>
+    <MizanControllerContext.Provider value={controller}>
+      <MizanGlobalAssistant controller={controller}>
+        <RoutedErrorBoundary>
+          <Switch>
+            <Route path="/" component={MizanRoute} />
+            <Route path="/commitments" component={MizanCommitmentsRoute} />
+            <Route path="/account" component={MizanAccountRoute} />
+            <Route component={NotFound} />
+          </Switch>
+        </RoutedErrorBoundary>
+      </MizanGlobalAssistant>
+    </MizanControllerContext.Provider>
   );
 }
 
 function MizanRoute() {
-  const props = useMizanController();
-  return <MizanHome {...props} />;
+  const props = useSharedMizanController();
+  const assistant = useMizanAssistantControls();
+  return (
+    <MizanHome
+      {...props}
+      assistantOpen={assistant.open}
+      onOpenAssistant={assistant.openAssistant}
+    />
+  );
 }
 
 function MizanCommitmentsRoute() {
-  const props = useMizanController();
+  const props = useSharedMizanController();
   return <MizanCommitmentsPage {...props} />;
 }
 
 function MizanAccountRoute() {
-  const controller = useMizanController();
+  const controller = useSharedMizanController();
   return (
     <MizanAccountPage
       mode={controller.mode}

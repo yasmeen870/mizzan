@@ -1,9 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useLocation } from 'wouter';
-import { useSendMizanAssistantMessage } from '@workspace/api-client-react';
 import { Bell, CalendarDays, Check, ChevronLeft, CircleHelp, CreditCard, HandCoins, LockKeyhole, LogIn, Plus, Scale, ShieldCheck, Sparkles, UserCog, Wallet, X } from 'lucide-react';
 import { MizanAuthDialog, type AuthMode } from './components/MizanAuthDialog';
-import MizanAiAssistant, { type MizanAiContext, type MizanAiMessage, type MizanAiProposedEntry } from './components/MizanAiAssistant';
 import { MizanOnboarding, type OnboardingPayload } from './components/MizanOnboarding';
 import { useMizanTypewriter } from './components/useMizanTypewriter';
 import { Button } from '@/components/ui/button';
@@ -64,6 +62,8 @@ export type MizanHomeProps = {
   authPending?: boolean;
   authError?: string | null;
   previousMonthExpenses?: number;
+  assistantOpen?: boolean;
+  onOpenAssistant?: () => void;
 };
 
 type ModalKind = 'salary' | 'commitment' | 'expense' | 'jamiyya' | 'account' | null;
@@ -158,14 +158,11 @@ export function MizanHome(props: MizanHomeProps) {
     onAddCommitment, onAddExpense, onToggleCommitmentPaid,
     onSaveJamiyyaSummary, onRequestJamiyyaAccess, onAuthSubmit,
     authPending = false, authError = null, previousMonthExpenses: suppliedPreviousMonthExpenses,
+    assistantOpen = false, onOpenAssistant,
   } = props;
   const [modal, setModal] = useState<ModalKind>(null);
   const [authMode, setAuthMode] = useState<AuthMode | null>(null);
-  const [assistantOpen, setAssistantOpen] = useState(false);
   const [teaserPromptFocused, setTeaserPromptFocused] = useState(false);
-  const [assistantMessages, setAssistantMessages] = useState<MizanAiMessage[]>([]);
-  const [assistantError, setAssistantError] = useState<string | null>(null);
-  const assistantMutation = useSendMizanAssistantMessage();
   const { text: teaserPrompt, reducedMotion: teaserReducedMotion } = useMizanTypewriter(!assistantOpen && !teaserPromptFocused);
   const [details, setDetails] = useState<'commitments' | 'expenses' | null>(null);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
@@ -190,6 +187,10 @@ export function MizanHome(props: MizanHomeProps) {
     () => Math.max(0, monthlyCommitments.reduce((sum, item) => sum + item.amount, 0) - linkedPaidAmount),
     [linkedPaidAmount, monthlyCommitments],
   );
+  const sortedPayments = useMemo(
+    () => commitments.slice().sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 5),
+    [commitments],
+  );
   const remaining = (profile?.salary ?? 0) - commitmentsTotal - expensesTotal;
   const previousMonthExpenses = suppliedPreviousMonthExpenses ?? (mode === 'guest' ? 210 : 0);
   const changePercent = previousMonthExpenses ? Math.round(((previousMonthExpenses - expensesTotal) / previousMonthExpenses) * 100) : 0;
@@ -197,30 +198,6 @@ export function MizanHome(props: MizanHomeProps) {
   const displayName = (profile?.displayName?.trim() || profile?.username?.trim() || '');
   const hasSalary = profile?.salary != null && profile.salary > 0;
   const needsSalarySetup = mode === 'authenticated' && !loading && Boolean(profile) && !hasSalary;
-  const sortedPayments = useMemo(() => commitments
-    .slice().sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 5), [commitments]);
-  const assistantContext: MizanAiContext = {
-    displayName: displayName || null,
-    salary: hasSalary ? profile!.salary : null,
-    remaining: hasSalary ? remaining : null,
-    commitmentsTotal,
-    expensesTotal,
-    linkedPaidAmount: 0,
-    expensesCount: currentMonthExpenses.length,
-    upcomingCommitments: sortedPayments.map(({ name, amount, dueDate, kind, frequency }) => ({
-      name,
-      amount,
-      dueDate,
-      kind,
-      frequency,
-    })),
-    isSampleData: Boolean(
-      profile?.isSample ||
-      jamiyya?.isSample ||
-      commitments.some((item) => item.isSample) ||
-      expenses.some((item) => item.isSample),
-    ),
-  };
   const detailItems = details === 'commitments' ? monthlyCommitments : currentMonthExpenses;
   const jamiyyaProgressSegments = jamiyya ? Math.min(Math.max(jamiyya.totalPayments, 1), 12) : 0;
   const completedProgressSegments = jamiyya
@@ -247,108 +224,6 @@ export function MizanHome(props: MizanHomeProps) {
     totalPayments: jamiyya?.totalPayments ?? 10,
   } });
   const auth = (modeToOpen: AuthMode) => { setAuthMode(modeToOpen); onOpenAuth(modeToOpen); };
-  const openAssistant = () => {
-    setAssistantError(null);
-    setAssistantOpen(true);
-  };
-  const sendAssistantMessage = (message: string) => {
-    const history = assistantMessages.slice(-10).map(({ role, content }) => ({ role, content }));
-    setAssistantMessages((current) => [...current, { id: crypto.randomUUID(), role: 'user', content: message }]);
-    setAssistantError(null);
-    assistantMutation.mutate(
-      { data: { message, history, context: assistantContext } },
-      {
-        onSuccess: (response) => {
-          setAssistantMessages((current) => [...current, {
-            id: crypto.randomUUID(),
-            role: 'assistant',
-            content: response.reply,
-            assessment: response.assessment ? {
-              verdictLabel: response.assessment.verdictLabel,
-              amount: response.assessment.amount,
-              remainingAfter: response.assessment.remainingAfter,
-            } : undefined,
-            proposedEntry: response.proposedEntry ? {
-              entryType: response.proposedEntry.entryType,
-              name: response.proposedEntry.name,
-              amount: response.proposedEntry.amount,
-              kind: response.proposedEntry.kind,
-              category: response.proposedEntry.category ?? null,
-              dueDate: response.proposedEntry.dueDate,
-              frequency: response.proposedEntry.frequency,
-              remainingInstallments: response.proposedEntry.remainingInstallments ?? null,
-              alreadyPaid: response.proposedEntry.alreadyPaid ?? false,
-            } : undefined,
-            proposalStatus: response.proposedEntry ? 'pending' : undefined,
-          }]);
-        },
-        onError: (error) => {
-          const apiError = error as { data?: { error?: string } };
-          setAssistantError(apiError.data?.error ?? 'تعذّر إرسال الرسالة. حاولي مرة أخرى بعد قليل.');
-        },
-      },
-    );
-  };
-  const confirmAssistantProposal = async (messageId: string, entry: MizanAiProposedEntry): Promise<boolean> => {
-    const existingMatch = commitments.find(
-      (item) => !item.isSample && item.name.trim().toLowerCase() === entry.name.trim().toLowerCase(),
-    );
-
-    let saved = false;
-    if (entry.alreadyPaid && existingMatch && onToggleCommitmentPaid) {
-      if (!existingMatch.isPaid) {
-        const res = await onToggleCommitmentPaid(existingMatch);
-        saved = res !== false;
-      } else {
-        saved = true;
-      }
-    } else if (entry.entryType === 'commitment') {
-      const res = await onAddCommitment({
-        name: entry.name,
-        kind: entry.kind,
-        amount: entry.amount,
-        dueDate: entry.dueDate,
-        frequency: entry.frequency,
-        remainingInstallments: entry.remainingInstallments ?? null,
-        category: entry.category ?? null,
-        isPaid: Boolean(entry.alreadyPaid),
-        isSample: false,
-      });
-      saved = res !== false;
-    } else {
-      const res = await onAddExpense({
-        name: entry.name,
-        amount: entry.amount,
-        spentAt: entry.dueDate,
-        category: entry.category ?? null,
-        commitmentId: existingMatch ? existingMatch.id : null,
-        isSample: false,
-      });
-      saved = res !== false;
-    }
-
-    if (saved) {
-      setAssistantMessages((current) =>
-        current.map((msg) =>
-          msg.id === messageId
-            ? { ...msg, proposalStatus: 'saved', savedAs: entry.entryType }
-            : msg,
-        ),
-      );
-    }
-    return saved;
-  };
-
-  const cancelAssistantProposal = (messageId: string) => {
-    setAssistantMessages((current) =>
-      current.map((msg) =>
-        msg.id === messageId
-          ? { ...msg, proposalStatus: 'cancelled' }
-          : msg,
-      ),
-    );
-  };
-
   const closeModal = () => {
     setModal(null);
     salaryForm.reset({ amount: profile?.salary ?? 0 });
@@ -378,7 +253,7 @@ export function MizanHome(props: MizanHomeProps) {
     );
   }
 
-  return <main className={`mizan${assistantOpen ? ' mizan-assistant-open' : ''}`} dir="rtl" lang="ar">
+  return <main className="mizan" dir="rtl" lang="ar">
     <div className="mizan-shell">
       <div className="mizan-topbar">
         <header className="mizan-header">
@@ -431,7 +306,7 @@ export function MizanHome(props: MizanHomeProps) {
         <button
           type="button"
           className="mizan-ai-teaser-button"
-          onClick={openAssistant}
+          onClick={() => signedAction(() => onOpenAssistant?.())}
           onFocus={() => setTeaserPromptFocused(true)}
           onBlur={() => setTeaserPromptFocused(false)}
           aria-label="اسأل المستشار الذكي"
@@ -640,17 +515,6 @@ export function MizanHome(props: MizanHomeProps) {
       <button type="button" className="mizan-details-close" onClick={() => setDetails(null)} data-testid="button-close-details-done">تم</button>
     </section></div>}
     {authMode && <MizanAuthDialog mode={authMode} pending={authPending} error={authError} onClose={() => setAuthMode(null)} onModeChange={(next) => { setAuthMode(next); onOpenAuth(next); }} onSubmit={async (username, password) => { const signedIn = await onAuthSubmit?.(authMode, username, password); if (signedIn) setAuthMode(null); }} />}
-    <MizanAiAssistant
-      open={assistantOpen}
-      onOpenChange={setAssistantOpen}
-      messages={assistantMessages}
-      pending={assistantMutation.isPending}
-      error={assistantError}
-      context={assistantContext}
-      onSend={sendAssistantMessage}
-      onConfirmProposal={confirmAssistantProposal}
-      onCancelProposal={cancelAssistantProposal}
-    />
   </main>;
 }
 

@@ -198,6 +198,7 @@ function readNotificationPrefs(user: User | null): NotificationPrefs {
 }
 
 export function useMizanController(): MizanHomeProps & {
+  userId: string | null;
   notificationPrefs: NotificationPrefs;
   onChangePassword: (newPassword: string) => Promise<{ ok: boolean; error?: string }>;
   onUpdateNotifications: (prefs: NotificationPrefs) => Promise<boolean>;
@@ -214,6 +215,7 @@ export function useMizanController(): MizanHomeProps & {
   const [profileSaving, setProfileSaving] = useState(false);
   const [notificationPrefs, setNotificationPrefs] = useState<NotificationPrefs>(DEFAULT_NOTIFICATION_PREFS);
   const accountLoadId = useRef(0);
+  const activeUserId = useRef<string | null>(null);
 
   const commitGuestData = useCallback((update: (previous: GuestData) => GuestData) => {
     const next = update(guestDataRef.current);
@@ -229,12 +231,15 @@ export function useMizanController(): MizanHomeProps & {
 
   const refreshAccount = useCallback(async (targetUser: User) => {
     const next = await loadAccount(targetUser);
-    setAccount(next);
+    if (activeUserId.current === targetUser.id) setAccount(next);
   }, []);
 
   const handleSession = useCallback(async (session: Session | null) => {
     const requestId = ++accountLoadId.current;
     const nextUser = session?.user ?? null;
+    const nextUserId = nextUser?.id ?? null;
+    if (activeUserId.current !== nextUserId) setAccount(emptyAccount());
+    activeUserId.current = nextUserId;
     setUser(nextUser);
     setNotificationPrefs(readNotificationPrefs(nextUser));
     setAuthError(null);
@@ -340,7 +345,9 @@ export function useMizanController(): MizanHomeProps & {
           salaryDay: currentProfile?.salaryDay ?? 25,
         },
       });
-      setAccount((previous) => ({ ...previous, profile: nextProfile }));
+      if (activeUserId.current === user.id) {
+        setAccount((previous) => ({ ...previous, profile: nextProfile }));
+      }
     } catch (error) {
       toast({ title: 'تعذر حفظ الراتب', description: friendlyError(error, 'حاولي مرة أخرى بعد التحقق من الاتصال.') });
       return;
@@ -354,6 +361,7 @@ export function useMizanController(): MizanHomeProps & {
         method: 'PUT',
         body: { paid },
       });
+      if (activeUserId.current !== user.id) return false;
       setAccount((previous) => ({
         ...previous,
         commitments: previous.commitments.map((item) =>
@@ -384,6 +392,7 @@ export function useMizanController(): MizanHomeProps & {
         },
       });
 
+      if (activeUserId.current !== user.id) return false;
       setAccount((previous) => ({
         ...previous,
         profile: savedProfile,
@@ -423,6 +432,7 @@ export function useMizanController(): MizanHomeProps & {
             : null,
         },
       });
+      if (activeUserId.current !== user.id) return false;
       const withPayment = { ...saved, isPaid: false, isSample: false };
       setAccount((previous) => ({
         ...previous,
@@ -462,6 +472,7 @@ export function useMizanController(): MizanHomeProps & {
             : null,
         },
       });
+      if (activeUserId.current !== user.id) return false;
       setAccount((previous) => ({
         ...previous,
         commitments: previous.commitments
@@ -486,6 +497,7 @@ export function useMizanController(): MizanHomeProps & {
     }
     try {
       await mizanApiRequest<void>(`/mizan/commitments/${encodeURIComponent(commitment.id)}`, { method: 'DELETE' });
+      if (activeUserId.current !== user.id) return false;
       setAccount((previous) => ({
         ...previous,
         commitments: previous.commitments.filter((item) => item.id !== commitment.id),
@@ -522,6 +534,7 @@ export function useMizanController(): MizanHomeProps & {
           note: trimmedName,
         },
       });
+      if (activeUserId.current !== user.id) return false;
       setAccount((previous) => ({ ...previous, expenses: [saved, ...previous.expenses] }));
       toast({ title: 'تم حفظ المصروف' });
       return true;
@@ -557,6 +570,7 @@ export function useMizanController(): MizanHomeProps & {
         method: 'PUT',
         body: summary,
       });
+      if (activeUserId.current !== user.id) return;
       setAccount((previous) => ({ ...previous, jamiyya: saved }));
       toast({ title: 'تم حفظ ملخص الجمعية' });
     } catch (error) {
@@ -710,6 +724,7 @@ export function useMizanController(): MizanHomeProps & {
 
   return {
     mode: isAuthenticated ? 'authenticated' : 'guest',
+    userId: user?.id ?? null,
     loading,
     profile,
     commitments,
