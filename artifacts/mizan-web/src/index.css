@@ -315,12 +315,13 @@
 .mizan { --sage:#7A9E7E;--olive:#3D5A40;--cream:#FAF7F0;--gold:#C9A24B;--terra:#B66F5B;min-height:100dvh;background:var(--cream);color:var(--olive);font-family:'Tajawal',sans-serif;direction:rtl;padding:28px clamp(20px,5vw,76px) 42px; }
 .mizan * { box-sizing:border-box; }
 .mizan-shell { max-width:1440px;margin:auto; }
-.mizan-topbar { position:relative; }
+.mizan-topbar { position:sticky;top:0;z-index:5;background:var(--cream); }
 .mizan-header,.mizan-tools,.mizan-brand { display:flex;align-items:center; }
 .mizan-header { justify-content:space-between;height:42px; }
-.mizan-nav-capsule { position:absolute;top:50%;left:50%;z-index:2;display:flex;align-items:center;gap:4px;transform:translate(-50%,-50%);padding:5px;border:1px solid #3d5a4017;border-radius:999px;background:#faf7f0ed;box-shadow:0 7px 20px #3d5a4012;white-space:nowrap; }
-.mizan-nav-capsule a { display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:0 16px;border-radius:999px;color:#3d5a40b8;font-size:12px;font-weight:600;text-decoration:none;transition:background .18s ease,color .18s ease; }
-.mizan-nav-capsule a:hover,.mizan-nav-capsule a[aria-current="page"] { background:#7a9e7e29;color:var(--olive); }
+.mizan-nav-capsule { position:absolute;top:50%;left:50%;z-index:2;display:flex;align-items:center;gap:4px;transform:translate(-50%,-50%);padding:5px;border:1px solid #9a866c;border-radius:999px;background:#fffdf8;box-shadow:0 8px 22px #382c1f2b;white-space:nowrap; }
+.mizan-nav-capsule a { display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:0 16px;border-radius:999px;color:#3d5a40;font-size:12px;font-weight:600;text-decoration:none;transition:background-color .2s ease,color .2s ease,box-shadow .2s ease; }
+.mizan-nav-capsule a:hover:not([aria-current="page"]) { background:#eee7da;color:#1f5a40; }
+.mizan-nav-capsule a[aria-current="page"] { background:#1F5A40;color:#fff;box-shadow:0 2px 7px #1f5a4040; }
 .mizan-brand { gap:7px;font-size:22px;font-weight:800; }
 .mizan-brand-logo { display:block;flex:none;width:24px;height:24px;object-fit:contain; }
 .mizan-mark { width:32px;height:32px;color:var(--sage); }
@@ -688,11 +689,11 @@
   .mizan-auth-dialog { padding:23px 19px 18px; }
 }
 @media(min-width:561px) and (max-width:860px) {
-  .mizan-nav-capsule { position:absolute;width:max-content;margin:0;transform:translate(-50%,-50%);top:50%;left:50%;background:#f5f2ebed;box-shadow:0 4px 14px #3d5a400d; }
+  .mizan-nav-capsule { position:absolute;width:max-content;margin:0;transform:translate(-50%,-50%);top:50%;left:50%; }
   .mizan-onboarding { grid-template-columns:minmax(0,1.1fr) minmax(220px,.9fr);padding:18px; }
 }
 @media(max-width:560px) {
-  .mizan-nav-capsule { position:static;width:max-content;max-width:100%;margin:13px auto 0;transform:none;background:#f5f2ebed;box-shadow:0 4px 14px #3d5a400d; }
+  .mizan-nav-capsule { position:static;width:max-content;max-width:100%;margin:13px auto 0;transform:none; }
   .mizan-onboarding { grid-template-columns:1fr;gap:13px;margin-top:15px;padding:16px; }
   .mizan-onboarding-intro { min-height:auto; }
   .mizan-onboarding-intro h2 { font-size:17px; }

@@ -12,12 +12,16 @@
 }
 
 .commitments-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
   padding: 0 0 20px;
   border-bottom: 1px solid #3d5a401c;
+  background: var(--cream, #f8f5ec);
 }
 
 .commitments-brand,
@@ -51,9 +55,10 @@
   justify-content: center;
   gap: 8px;
   padding: 5px;
-  border: 1px solid #3d5a4018;
+  border: 1px solid #9a866c;
   border-radius: 999px;
-  background: #fffdf780;
+  background: #fffdf8;
+  box-shadow: 0 8px 22px #382c1f2b;
 }
 
 .commitments-nav a,
@@ -67,11 +72,18 @@
 .commitments-nav a {
   padding: 8px 14px;
   border-radius: 999px;
+  transition: background-color .2s ease, color .2s ease, box-shadow .2s ease;
+}
+
+.commitments-nav a:hover:not([aria-current='page']) {
+  background: #eee7da;
+  color: #1f5a40;
 }
 
 .commitments-nav a[aria-current='page'] {
-  background: #e6edde;
-  color: var(--olive, #344c39);
+  background: #1f5a40;
+  color: #fff;
+  box-shadow: 0 2px 7px #1f5a4040;
 }
 
 .commitments-back {
