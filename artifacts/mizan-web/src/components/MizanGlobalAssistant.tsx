@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { Link, useLocation } from 'wouter';
 import { useSendMizanAssistantMessage } from '@workspace/api-client-react';
 import type { useMizanController } from '../hooks/use-mizan-controller';
 import MizanAiAssistant, {
@@ -47,6 +48,7 @@ export function MizanGlobalAssistant({
   children: ReactNode;
 }) {
   const userId = controller.mode === 'authenticated' ? controller.userId : null;
+  const [location] = useLocation();
   const activeUserId = useRef(userId);
   activeUserId.current = userId;
   const [storedConversation, setStoredConversation] = useState(() => emptyConversation(userId));
@@ -264,6 +266,16 @@ export function MizanGlobalAssistant({
   return (
     <AssistantControlsContext.Provider value={controls}>
       <div className={`mizan-app-shell${userId ? ' has-global-assistant' : ''}`}>
+        <div className="mizan-global-navigation">
+          <div className="mizan-global-navigation-inner">
+            <nav className="mizan-global-navigation-tabs" aria-label="التنقل الرئيسي">
+              <Link href="/" aria-current={location === '/' ? 'page' : undefined} data-testid="link-home">الرئيسية</Link>
+              <Link href="/commitments" aria-current={location === '/commitments' ? 'page' : undefined} data-testid="link-commitments">التزاماتي</Link>
+              <Link href="/jamiyya" aria-current={location === '/jamiyya' ? 'page' : undefined} data-testid="link-jamiyya">الجمعية</Link>
+            </nav>
+          </div>
+        </div>
+        <div className="mizan-global-navigation-spacer" aria-hidden="true" />
         {children}
         {userId && (
           <MizanAiAssistant

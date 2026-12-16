@@ -274,3 +274,13 @@
     transition-duration: .01ms !important;
   }
 }
+
+.mizan-app-shell .mizan-ai-launcher {
+  inset-inline-end: max(
+    var(--mizan-shared-layout-gutter, 20px),
+    calc((100vw - var(--mizan-shared-layout-width, 1100px)) / 2 + var(--mizan-shared-layout-gutter, 20px))
+  );
+}
+@media (max-width: 600px) {
+  .mizan-app-shell .mizan-ai-launcher { inset-inline-end: var(--mizan-shared-layout-gutter, 20px); }
+}

@@ -801,6 +801,66 @@ body { background:var(--mizan-background); color:var(--mizan-text); }
   .mizan .mizan-ai-teaser { margin: 32px 0; }
 }
 
+html { scrollbar-gutter: stable; }
+.mizan-app-shell {
+  --mizan-shared-layout-width: 1100px;
+  --mizan-shared-layout-gutter: clamp(20px, 4vw, 48px);
+}
+.mizan-global-navigation {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 60;
+  height: 56px;
+  border-bottom: 1px solid var(--mizan-border);
+  background: var(--mizan-background);
+  direction: rtl;
+}
+.mizan-global-navigation-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(100%, var(--mizan-shared-layout-width));
+  height: 100%;
+  margin: 0 auto;
+  padding-inline: var(--mizan-shared-layout-gutter);
+}
+.mizan-global-navigation-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--mizan-border);
+  border-radius: 999px;
+  background: var(--mizan-card);
+  box-shadow: var(--mizan-shadow);
+  white-space: nowrap;
+}
+.mizan-global-navigation-tabs a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding-inline: 14px;
+  border-radius: 999px;
+  color: var(--mizan-muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color .16s ease, color .16s ease;
+}
+.mizan-global-navigation-tabs a:hover:not([aria-current="page"]) {
+  background: #eef2ee;
+  color: var(--mizan-text);
+}
+.mizan-global-navigation-tabs a[aria-current="page"] {
+  background: var(--mizan-green);
+  color: #fff;
+}
+.mizan-global-navigation-spacer { height: 56px; }
+.mizan-topbar { top: 56px; }
+.mizan-commitments-page .commitments-header { top: 56px; }
+.mizan .mizan-balance-foot { justify-content: flex-end; }
+
 /* Spacious monthly overview */
 .mizan {
   --mizan-page-width: 1100px;

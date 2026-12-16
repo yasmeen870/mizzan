@@ -418,11 +418,6 @@ export function MizanCommitmentsPage(props: Props) {
     <div className="mizan-shell">
       <header className="commitments-header">
         <Link href="/" className="commitments-brand"><span className="commitments-mark">م</span><span>ميزان</span></Link>
-        <nav className="commitments-nav" aria-label="التنقل الرئيسي">
-          <Link href="/">الرئيسية</Link>
-          <Link href="/commitments" aria-current="page">التزاماتي</Link>
-          <Link href="/jamiyya">الجمعية</Link>
-        </nav>
         <div className="commitments-header-actions">
           {mode === 'authenticated' && <Link className="commitments-profile" href="/account" data-testid="button-profile-account">
             <UserRound size={16} /> <span>حسابي</span>

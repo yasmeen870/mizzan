@@ -206,12 +206,6 @@ export function MizanAccountPage({
               )}
             </div>
           </header>
-          <nav className="mizan-nav-capsule" aria-label="التنقل الرئيسي">
-            <Link href="/" data-testid="link-nav-home">الرئيسية</Link>
-            <Link href="/commitments" data-testid="link-nav-commitments">التزاماتي</Link>
-            <Link href="/jamiyya" data-testid="link-nav-jamiyya">الجمعية</Link>
-            <Link href="/account" aria-current="page" data-testid="link-nav-account">حسابي</Link>
-          </nav>
         </div>
 
         <Link href="/" className="mizan-acc-back" data-testid="link-back-home">

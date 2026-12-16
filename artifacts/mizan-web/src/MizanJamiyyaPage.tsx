@@ -267,7 +267,7 @@ export function MizanJamiyyaPage({ mode, userId, onOpenAuth }: Props) {
 }
 
 function JamiyyaHeader() {
-  return <header className="mj-header"><Link href="/" className="mj-brand" data-testid="link-brand-home"><img src={`${import.meta.env.BASE_URL}mizan-logo.png`} alt="" /><span>ميزان</span></Link><nav aria-label="التنقل الرئيسي"><Link href="/" data-testid="link-jamiyya-home">الرئيسية</Link><Link href="/commitments" data-testid="link-jamiyya-commitments">التزاماتي</Link><Link href="/jamiyya" aria-current="page" data-testid="link-jamiyya-self">الجمعية</Link></nav><Link href="/account" className="mj-account" data-testid="link-jamiyya-account">حسابي <ArrowLeft size={15} /></Link></header>;
+  return <header className="mj-header"><Link href="/" className="mj-brand" data-testid="link-brand-home"><img src={`${import.meta.env.BASE_URL}mizan-logo.png`} alt="" /><span>ميزان</span></Link><Link href="/account" className="mj-account" data-testid="link-jamiyya-account">حسابي <ArrowLeft size={15} /></Link></header>;
 }
 
 function DialogActions({ onCancel, pending, testId, label }: { onCancel: () => void; pending: boolean; testId: string; label: string }) {

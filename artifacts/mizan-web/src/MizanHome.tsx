@@ -262,11 +262,6 @@ export function MizanHome(props: MizanHomeProps) {
               <button className="mizan-account" type="button" onClick={() => auth('login')} data-testid="button-open-login"><LogIn /><span className="mizan-account-label">دخول</span></button>}
           </div>
         </header>
-        <nav className="mizan-nav-capsule" aria-label="التنقل الرئيسي">
-          <a href="#greeting-title" aria-current="page" data-testid="link-home">الرئيسية</a>
-          <Link href="/commitments" data-testid="link-commitments">التزاماتي</Link>
-           <Link href="/jamiyya" data-testid="link-jamiyya">الجمعية</Link>
-        </nav>
       </div>
       <section className="mizan-greeting" aria-labelledby="greeting-title">
         <h1 id="greeting-title" data-testid="text-greeting">{displayName ? `${timeGreeting()} ${displayName}` : timeGreeting()}</h1>
