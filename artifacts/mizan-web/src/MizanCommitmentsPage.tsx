@@ -33,8 +33,14 @@ const commitmentFormSchema = z.object({
     context.addIssue({ code: z.ZodIssueCode.custom, path: ['remainingInstallments'], message: 'أدخلي الأشهر المتبقية للقسط' });
   }
 });
+const expenseFormSchema = z.object({
+  amount: z.coerce.number().positive('أدخلي مبلغاً أكبر من صفر'),
+  category: z.enum(['food', 'transport', 'shopping', 'other']),
+  note: z.string().trim().max(200, 'الملاحظة طويلة جداً'),
+});
 
 type FormValues = z.infer<typeof commitmentFormSchema>;
+type ExpenseFormValues = z.infer<typeof expenseFormSchema>;
 
 const money = (amount: number) => new Intl.NumberFormat('ar-KW', { maximumFractionDigits: 2 }).format(amount);
 const todayKey = () => {
@@ -45,6 +51,12 @@ const kindLabels: Record<Commitment['kind'], string> = {
   subscription: 'اشتراك',
   jamiyya: 'جمعية',
   installment: 'قسط',
+};
+const expenseCategoryLabels: Record<ExpenseFormValues['category'], string> = {
+  food: 'أكل',
+  transport: 'مواصلات',
+  shopping: 'تسوق',
+  other: 'أخرى',
 };
 
 function dueDateForDisplay(commitment: Commitment) {
@@ -69,18 +81,23 @@ function dateLabel(date: string) {
 export function MizanCommitmentsPage(props: Props) {
   const {
     mode, loading, commitments, profile, onAddCommitment, onUpdateCommitment,
-    onDeleteCommitment, onToggleCommitmentPaid, onOpenAuth, onAuthSubmit,
+    onDeleteCommitment, onToggleCommitmentPaid, onAddExpense, onOpenAuth, onAuthSubmit,
     authPending = false, authError = null,
   } = props;
   const [filter, setFilter] = useState<Filter>('all');
   const [editing, setEditing] = useState<Commitment | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const [showExpenseForm, setShowExpenseForm] = useState(false);
   const [authMode, setAuthMode] = useState<AuthMode | null>(null);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const form = useForm<FormValues>({
     resolver: zod4Resolver(commitmentFormSchema),
     defaultValues: { name: '', amount: 0, paymentDay: Math.min(Number(todayKey().slice(-2)), 28), kind: 'subscription', remainingInstallments: null },
+  });
+  const expenseForm = useForm<ExpenseFormValues>({
+    resolver: zod4Resolver(expenseFormSchema),
+    defaultValues: { amount: 0, category: 'food', note: '' },
   });
   const selectedKind = form.watch('kind');
   const monthlyTotal = useMemo(
@@ -141,6 +158,23 @@ export function MizanCommitmentsPage(props: Props) {
         ? await onUpdateCommitment(editing.id, value)
         : await onAddCommitment(value);
       if (succeeded !== false) setShowForm(false);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const saveExpense = async (values: ExpenseFormValues) => {
+    setSaving(true);
+    try {
+      const saved = await onAddExpense({
+        name: values.note || `مصروف ${expenseCategoryLabels[values.category]}`,
+        amount: values.amount,
+        spentAt: todayKey(),
+        category: values.category,
+        commitmentId: null,
+        isSample: false,
+      });
+      if (saved !== false) setShowExpenseForm(false);
     } finally {
       setSaving(false);
     }
@@ -271,9 +305,31 @@ export function MizanCommitmentsPage(props: Props) {
             <FormField control={form.control} name="amount" render={({ field }) => <FormItem><FormLabel>المبلغ الشهري · د.ك</FormLabel><FormControl><Input {...field} type="number" min="0.01" step="0.01" inputMode="decimal" /></FormControl><FormMessage /></FormItem>} />
             <FormField control={form.control} name="paymentDay" render={({ field }) => <FormItem><FormLabel>يوم الدفع · ١ إلى ٢٨</FormLabel><FormControl><Input {...field} type="number" min="1" max="28" step="1" inputMode="numeric" /></FormControl><FormMessage /></FormItem>} />
           </div>
-          <FormField control={form.control} name="kind" render={({ field }) => <FormItem><FormLabel>النوع</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent><SelectItem value="subscription">اشتراك</SelectItem><SelectItem value="jamiyya">جمعية</SelectItem><SelectItem value="installment">قسط</SelectItem></SelectContent></Select><FormMessage /></FormItem>} />
+          <FormField control={form.control} name="kind" render={({ field }) => <FormItem><FormLabel>النوع</FormLabel><Select onValueChange={(value) => {
+            if (value === 'expense') {
+              setShowForm(false);
+              expenseForm.reset({ amount: 0, category: 'food', note: '' });
+              setShowExpenseForm(true);
+              return;
+            }
+            field.onChange(value);
+          }} value={field.value}><FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent><SelectItem value="subscription">اشتراك</SelectItem><SelectItem value="expense">مصروف</SelectItem>{editing?.kind === 'jamiyya' && <SelectItem value="jamiyya">جمعية مسجلة سابقاً</SelectItem>}<SelectItem value="installment">قسط</SelectItem></SelectContent></Select><FormMessage /></FormItem>} />
           {selectedKind === 'installment' && <FormField control={form.control} name="remainingInstallments" render={({ field }) => <FormItem><FormLabel>الأشهر المتبقية</FormLabel><FormControl><Input {...field} value={field.value ?? ''} type="number" min="1" max="360" step="1" inputMode="numeric" /></FormControl><FormMessage /></FormItem>} />}
           <div className="mizan-dialog-actions"><button type="button" className="mizan-cancel" onClick={() => setShowForm(false)} disabled={saving}>إلغاء</button><Button type="submit" className="mizan-check" disabled={saving}>{saving ? 'جارٍ الحفظ…' : editing ? 'حفظ التعديل' : 'حفظ الالتزام'}</Button></div>
+        </form></Form>
+      </section>
+    </div>}
+
+    {showExpenseForm && <div className="mizan-dialog-backdrop" onClick={() => !saving && setShowExpenseForm(false)}>
+      <section className="mizan-dialog" role="dialog" aria-modal="true" aria-labelledby="expense-form-title" onClick={(event) => event.stopPropagation()}>
+        <button type="button" className="mizan-dialog-x" onClick={() => setShowExpenseForm(false)} disabled={saving} aria-label="إغلاق">×</button>
+        <h2 id="expense-form-title">تسجيل مصروف</h2>
+        <p>سجّلي مصروف اليوم لتبقى الصورة واضحة.</p>
+        <Form {...expenseForm}><form className="mizan-form" onSubmit={expenseForm.handleSubmit(saveExpense)}>
+          <FormField control={expenseForm.control} name="amount" render={({ field }) => <FormItem><FormLabel>المبلغ · د.ك</FormLabel><FormControl><Input {...field} type="number" min="0.01" step="0.01" inputMode="decimal" /></FormControl><FormMessage /></FormItem>} />
+          <FormField control={expenseForm.control} name="category" render={({ field }) => <FormItem><FormLabel>الفئة</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent><SelectItem value="food">أكل</SelectItem><SelectItem value="transport">مواصلات</SelectItem><SelectItem value="shopping">تسوق</SelectItem><SelectItem value="other">أخرى</SelectItem></SelectContent></Select><FormMessage /></FormItem>} />
+          <FormField control={expenseForm.control} name="note" render={({ field }) => <FormItem><FormLabel>ملاحظة <span className="mizan-optional">(اختيارية)</span></FormLabel><FormControl><Input {...field} placeholder="مثال: غداء العمل" /></FormControl><FormMessage /></FormItem>} />
+          <div className="mizan-dialog-actions"><button type="button" className="mizan-cancel" onClick={() => setShowExpenseForm(false)} disabled={saving}>إلغاء</button><Button type="submit" className="mizan-check" disabled={saving}>{saving ? 'جارٍ الحفظ…' : 'حفظ المصروف'}</Button></div>
         </form></Form>
       </section>
     </div>}

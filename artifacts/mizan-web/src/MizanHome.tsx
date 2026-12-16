@@ -557,7 +557,14 @@ export function MizanHome(props: MizanHomeProps) {
         })} className="mizan-form">
           <FormField control={commitmentForm.control} name="name" render={({ field }) => <FormItem><FormLabel>اسم الالتزام</FormLabel><FormControl><Input {...field} placeholder="مثال: اشتراك النادي" data-testid="input-commitment-name" /></FormControl><FormMessage /></FormItem>} />
           <div className="mizan-form-row"><FormField control={commitmentForm.control} name="amount" render={({ field }) => <FormItem><FormLabel>المبلغ الشهري · د.ك</FormLabel><FormControl><Input {...field} type="number" min="0.01" step="0.01" inputMode="decimal" data-testid="input-commitment-amount" /></FormControl><FormMessage /></FormItem>} /><FormField control={commitmentForm.control} name="paymentDay" render={({ field }) => <FormItem><FormLabel>يوم الدفع · من ١ إلى ٢٨</FormLabel><FormControl><Input {...field} type="number" min="1" max="28" step="1" inputMode="numeric" data-testid="input-commitment-day" /></FormControl><FormMessage /></FormItem>} /></div>
-          <FormField control={commitmentForm.control} name="kind" render={({ field }) => <FormItem><FormLabel>نوع الالتزام</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger data-testid="select-commitment-kind"><SelectValue /></SelectTrigger></FormControl><SelectContent><SelectItem value="subscription">اشتراك</SelectItem><SelectItem value="jamiyya">جمعية</SelectItem><SelectItem value="installment">قسط</SelectItem></SelectContent></Select><FormMessage /></FormItem>} />
+          <FormField control={commitmentForm.control} name="kind" render={({ field }) => <FormItem><FormLabel>نوع الالتزام</FormLabel><Select onValueChange={(value) => {
+            if (value === 'expense') {
+              expenseForm.reset({ amount: 0, category: 'food', note: '' });
+              setModal('expense');
+              return;
+            }
+            field.onChange(value);
+          }} value={field.value}><FormControl><SelectTrigger data-testid="select-commitment-kind"><SelectValue /></SelectTrigger></FormControl><SelectContent><SelectItem value="subscription">اشتراك</SelectItem><SelectItem value="expense">مصروف</SelectItem><SelectItem value="installment">قسط</SelectItem></SelectContent></Select><FormMessage /></FormItem>} />
           {commitmentKind === 'installment' && <FormField control={commitmentForm.control} name="remainingInstallments" render={({ field }) => <FormItem><FormLabel>الأشهر المتبقية</FormLabel><FormControl><Input {...field} value={field.value ?? ''} type="number" min="1" max="360" step="1" inputMode="numeric" data-testid="input-commitment-remaining-months" /></FormControl><FormMessage /></FormItem>} />}
           <FormActions close={closeModal} submit={formSaving ? 'جارٍ الحفظ...' : 'حفظ الالتزام'} disabled={formSaving} />
         </form></Form></>}
