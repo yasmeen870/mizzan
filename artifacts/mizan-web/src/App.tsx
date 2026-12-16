@@ -6,6 +6,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
 import { MizanHome } from './MizanHome';
 import { MizanAccountPage } from './components/MizanAccountPage';
+import { MizanCommitmentsPage } from './MizanCommitmentsPage';
 import { useMizanController } from './hooks/use-mizan-controller';
 import {
   Route,
@@ -23,6 +24,7 @@ function Router() {
     <RoutedErrorBoundary>
       <Switch>
         <Route path="/" component={MizanRoute} />
+        <Route path="/commitments" component={MizanCommitmentsRoute} />
         <Route path="/account" component={MizanAccountRoute} />
         <Route component={NotFound} />
       </Switch>
@@ -33,6 +35,11 @@ function Router() {
 function MizanRoute() {
   const props = useMizanController();
   return <MizanHome {...props} />;
+}
+
+function MizanCommitmentsRoute() {
+  const props = useMizanController();
+  return <MizanCommitmentsPage {...props} />;
 }
 
 function MizanAccountRoute() {

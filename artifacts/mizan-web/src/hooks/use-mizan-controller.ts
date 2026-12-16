@@ -31,7 +31,6 @@ type AccountSnapshot = {
   previousMonthExpenses: number;
 };
 
-type DbRow = Record<string, unknown>;
 type AuthMode = 'login' | 'register';
 
 const USERNAME_PATTERN = /^[a-z0-9][a-z0-9._-]{2,23}$/;
@@ -106,60 +105,6 @@ function moneyValue(value: unknown) {
   return Number.isFinite(number) ? number : 0;
 }
 
-function dateKey(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-}
-
-function monthBounds() {
-  const now = new Date();
-  const currentStart = dateKey(new Date(now.getFullYear(), now.getMonth(), 1));
-  const nextStart = dateKey(new Date(now.getFullYear(), now.getMonth() + 1, 1));
-  const previousStart = dateKey(new Date(now.getFullYear(), now.getMonth() - 1, 1));
-  return { currentStart, nextStart, previousStart };
-}
-
-function rowToCommitment(row: DbRow, paidCommitmentIds: Set<string> = new Set()): Commitment {
-  const id = String(row.id);
-  const rawRemaining = row.remaining_installments;
-  const parsedRemaining = rawRemaining == null ? null : Number(rawRemaining);
-  return {
-    id,
-    name: String(row.name),
-    kind: row.kind as Commitment['kind'],
-    amount: moneyValue(row.amount),
-    dueDate: String(row.due_date),
-    frequency: row.frequency as Commitment['frequency'],
-    remainingInstallments: parsedRemaining != null && Number.isInteger(parsedRemaining) ? parsedRemaining : null,
-    category: typeof row.category === 'string' ? row.category : null,
-    isPaid: paidCommitmentIds.has(id),
-  };
-}
-
-function rowToExpense(row: DbRow): Expense {
-  return {
-    id: String(row.id),
-    name: String(row.name),
-    amount: moneyValue(row.amount),
-    spentAt: String(row.spent_at),
-    category: typeof row.category === 'string' ? row.category : null,
-    commitmentId: typeof row.commitment_id === 'string' ? row.commitment_id : null,
-    isLinkedPaidInstallment: false,
-  };
-}
-
-function rowToJamiyya(row: DbRow): Jamiyya {
-  return {
-    title: String(row.title),
-    phaseLabel: String(row.phase_label),
-    turnNumber: moneyValue(row.turn_number),
-    payoutAmount: moneyValue(row.payout_amount),
-    contributionAmount: moneyValue(row.contribution_amount),
-    nextPaymentDate: String(row.next_payment_date),
-    completedPayments: moneyValue(row.completed_payments),
-    totalPayments: moneyValue(row.total_payments),
-  };
-}
-
 function usernameForUser(user: Pick<User, 'id' | 'email' | 'user_metadata'>) {
   const fromMeta = typeof user.user_metadata?.username === 'string'
     ? normalizeUsername(user.user_metadata.username)
@@ -174,145 +119,48 @@ function usernameForUser(user: Pick<User, 'id' | 'email' | 'user_metadata'>) {
   return `user_${user.id.replaceAll('-', '').slice(0, 12)}`;
 }
 
-function isMissingTableError(error: { code?: string; message?: string } | null | undefined) {
-  return Boolean(error && (error.code === 'PGRST205' || error.code === '42P01'));
-}
+type MizanDataResponse = {
+  profile: Profile;
+  commitments: Commitment[];
+  expenses: Expense[];
+  jamiyya: Jamiyya | null;
+  previousMonthExpenses: number;
+};
 
-function isMissingColumnError(error: { code?: string; message?: string } | null | undefined) {
-  return Boolean(error && (error.code === '42703' || error.code === 'PGRST204'));
-}
-
-function profileFromRow(row: DbRow, user: Pick<User, 'user_metadata'>): Profile {
-  const meta = user.user_metadata ?? {};
-  const displayName = typeof row.display_name === 'string' && row.display_name.trim()
-    ? row.display_name.trim()
-    : typeof meta.display_name === 'string' && meta.display_name.trim()
-      ? meta.display_name.trim()
-      : null;
-  const email = typeof row.email === 'string' && row.email.trim()
-    ? row.email.trim()
-    : typeof meta.contact_email === 'string' && meta.contact_email.trim()
-      ? meta.contact_email.trim()
-      : null;
-  const rawSalaryDay = row.salary_day ?? meta.salary_day;
-  const parsedDay = rawSalaryDay == null ? null : Number(rawSalaryDay);
-  const salaryDay = parsedDay != null && Number.isInteger(parsedDay) && parsedDay >= 1 && parsedDay <= 31
-    ? parsedDay
-    : null;
-
-  return {
-    username: String(row.username),
-    displayName,
-    email,
-    salary: row.salary == null ? 0 : moneyValue(row.salary),
-    salaryDay,
-  };
-}
-
-async function fetchProfileRow(userId: string) {
-  if (!supabase) throw new Error('إعداد Supabase غير مكتمل.');
-  const fullResult = await supabase
-    .from('profiles')
-    .select('id, username, display_name, email, salary, salary_day')
-    .eq('id', userId)
-    .maybeSingle();
-  if (!fullResult.error) return fullResult;
-  if (!isMissingColumnError(fullResult.error)) return fullResult;
-
-  return supabase
-    .from('profiles')
-    .select('id, username, salary')
-    .eq('id', userId)
-    .maybeSingle();
-}
-
-async function loadAccount(user: Pick<User, 'id' | 'email' | 'user_metadata'>): Promise<AccountSnapshot> {
-  if (!supabase) throw new Error('إعداد Supabase غير مكتمل.');
-
-  const userId = user.id;
-  let profileResult = await fetchProfileRow(userId);
-  if (profileResult.error) throw new Error('تعذر تحميل الملف الشخصي.');
-
-  if (!profileResult.data) {
-    const fallbackUsername = usernameForUser(user);
-    const { error: insertError } = await supabase
-      .from('profiles')
-      .insert({ id: userId, username: fallbackUsername, salary: 0 });
-    if (insertError && insertError.code !== '23505') {
-      throw new Error('تعذر إنشاء الملف الشخصي.');
-    }
-    profileResult = await fetchProfileRow(userId);
-    if (profileResult.error || !profileResult.data) {
-      throw new Error('تعذر تحميل الملف الشخصي.');
-    }
+async function mizanApiRequest<T>(
+  path: string,
+  options: { method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'; body?: unknown } = {},
+): Promise<T> {
+  if (!supabase) throw new Error('إعدادات Supabase غير مكتملة.');
+  const { data, error } = await supabase.auth.getSession();
+  if (error || !data.session?.access_token) {
+    throw new Error('انتهت جلسة الدخول. سجّلي الدخول من جديد.');
   }
 
-  const { currentStart, nextStart, previousStart } = monthBounds();
-  const [commitmentsResult, expensesResult, paymentsResult, jamiyyaResult] = await Promise.all([
-    supabase
-      .from('commitments')
-      .select('id, name, kind, amount, due_date, frequency, remaining_installments, category')
-      .eq('user_id', userId)
-      .order('due_date', { ascending: true }),
-    supabase
-      .from('expenses')
-      .select('id, name, amount, spent_at, category, commitment_id, commitment_payment_id')
-      .eq('user_id', userId)
-      .gte('spent_at', previousStart)
-      .lt('spent_at', nextStart)
-      .order('spent_at', { ascending: false }),
-    supabase
-      .from('commitment_payments')
-      .select('id, commitment_id, due_date, amount, status, paid_at, expense_id')
-      .eq('user_id', userId)
-      .eq('status', 'paid'),
-    supabase
-      .from('mizan_jamiyyah')
-      .select('title, phase_label, turn_number, payout_amount, contribution_amount, next_payment_date, completed_payments, total_payments')
-      .eq('user_id', userId)
-      .maybeSingle(),
-  ]);
-
-  if (
-    (commitmentsResult.error && !isMissingTableError(commitmentsResult.error)) ||
-    (expensesResult.error && !isMissingTableError(expensesResult.error)) ||
-    (paymentsResult.error && !isMissingTableError(paymentsResult.error)) ||
-    (jamiyyaResult.error && !isMissingTableError(jamiyyaResult.error))
-  ) {
-    throw new Error('تعذر تحميل بيانات ميزان.');
+  const response = await fetch(`/api${path}`, {
+    method: options.method ?? 'GET',
+    headers: {
+      Authorization: `Bearer ${data.session.access_token}`,
+      ...(options.body === undefined ? {} : { 'Content-Type': 'application/json' }),
+    },
+    ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
+    cache: 'no-store',
+  });
+  const payload = await response.json().catch(() => null) as { error?: string } | null;
+  if (!response.ok) {
+    throw new Error(payload?.error || 'تعذر إكمال العملية. حاولي مرة أخرى.');
   }
+  return payload as T;
+}
 
-  const expenseRows = ((expensesResult.error ? [] : expensesResult.data) ?? []) as DbRow[];
-  const paidRows = ((paymentsResult.error ? [] : paymentsResult.data) ?? []) as DbRow[];
-  const paidExpenseIds = new Set(
-    paidRows
-      .map((row) => row.expense_id)
-      .filter((id): id is string => typeof id === 'string' && id.length > 0),
-  );
-  const currentExpenses = expenseRows
-    .filter((row) => String(row.spent_at) >= currentStart)
-    .map((row) => ({
-      ...rowToExpense(row),
-      isLinkedPaidInstallment: paidExpenseIds.has(String(row.id)),
-    }));
-  const previousMonthExpenses = expenseRows
-    .filter((row) => String(row.spent_at) < currentStart)
-    .reduce((sum, row) => sum + moneyValue(row.amount), 0);
-  const paidCommitmentIds = new Set<string>(
-    paidRows
-      .filter((row) => String(row.due_date) >= currentStart && String(row.due_date) < nextStart)
-      .map((row) => String(row.commitment_id)),
-  );
-  const profileRow = profileResult.data as DbRow;
-  const jamiyyaRow = (jamiyyaResult.error ? null : jamiyyaResult.data) as DbRow | null;
-
+async function loadAccount(_user: Pick<User, 'id' | 'email' | 'user_metadata'>): Promise<AccountSnapshot> {
+  const data = await mizanApiRequest<MizanDataResponse>('/mizan/data');
   return {
-    profile: profileFromRow(profileRow, user),
-    commitments: (((commitmentsResult.error ? [] : commitmentsResult.data) ?? []) as DbRow[])
-      .map((row) => rowToCommitment(row, paidCommitmentIds)),
-    expenses: currentExpenses,
-    jamiyya: jamiyyaRow ? rowToJamiyya(jamiyyaRow) : null,
-    previousMonthExpenses,
+    profile: data.profile,
+    commitments: data.commitments,
+    expenses: data.expenses,
+    jamiyya: data.jamiyya,
+    previousMonthExpenses: moneyValue(data.previousMonthExpenses),
   };
 }
 
@@ -322,6 +170,14 @@ function withoutSample<T extends { isSample?: boolean }>(rows: T[]) {
 
 function friendlyError(error: unknown, fallback: string) {
   return error instanceof Error && error.message ? error.message : fallback;
+}
+
+function normalizeExpenseCategory(value: string | null | undefined): 'food' | 'transport' | 'shopping' | 'other' {
+  const category = (value ?? '').trim().toLowerCase();
+  if (category === 'food' || category.includes('أكل') || category.includes('طعام')) return 'food';
+  if (category === 'transport' || category.includes('مواصلات') || category.includes('تنقل')) return 'transport';
+  if (category === 'shopping' || category.includes('تسوق') || category.includes('شراء')) return 'shopping';
+  return 'other';
 }
 
 const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
@@ -345,6 +201,8 @@ export function useMizanController(): MizanHomeProps & {
   notificationPrefs: NotificationPrefs;
   onChangePassword: (newPassword: string) => Promise<{ ok: boolean; error?: string }>;
   onUpdateNotifications: (prefs: NotificationPrefs) => Promise<boolean>;
+  onUpdateCommitment: (id: string, commitment: Omit<Commitment, 'id'>) => Promise<boolean>;
+  onDeleteCommitment: (commitment: Commitment) => Promise<boolean>;
 } {
   const guestDataRef = useRef<GuestData>(readGuestData());
   const [guestData, setGuestData] = useState(guestDataRef.current);
@@ -471,19 +329,44 @@ export function useMizanController(): MizanHomeProps & {
       return;
     }
 
-    const { error } = await supabase
-      .from('profiles')
-      .update({ salary })
-      .eq('id', user.id);
-    if (error) {
-      toast({ title: 'تعذر حفظ الراتب', description: 'حاولي مرة أخرى بعد التحقق من الاتصال.' });
+    try {
+      const currentProfile = account.profile;
+      const nextProfile = await mizanApiRequest<Profile>('/mizan/profile', {
+        method: 'PUT',
+        body: {
+          displayName: currentProfile?.displayName || currentProfile?.username || usernameForUser(user),
+          email: currentProfile?.email ?? null,
+          salary,
+          salaryDay: currentProfile?.salaryDay ?? 25,
+        },
+      });
+      setAccount((previous) => ({ ...previous, profile: nextProfile }));
+    } catch (error) {
+      toast({ title: 'تعذر حفظ الراتب', description: friendlyError(error, 'حاولي مرة أخرى بعد التحقق من الاتصال.') });
       return;
     }
-    setAccount((previous) => ({
-      ...previous,
-      profile: previous.profile ? { ...previous.profile, salary } : previous.profile,
-    }));
-  }, [commitGuestData, user]);
+  }, [account.profile, commitGuestData, user]);
+
+  const setCommitmentPayment = useCallback(async (commitmentId: string, paid: boolean): Promise<boolean> => {
+    if (!user || !supabase) return false;
+    try {
+      await mizanApiRequest(`/mizan/commitments/${encodeURIComponent(commitmentId)}/payment`, {
+        method: 'PUT',
+        body: { paid },
+      });
+      setAccount((previous) => ({
+        ...previous,
+        commitments: previous.commitments.map((item) =>
+          item.id === commitmentId ? { ...item, isPaid: paid } : item,
+        ),
+      }));
+      toast({ title: paid ? 'تم تسجيل الدفعة لهذا الشهر' : 'تمت إعادة الحالة إلى غير مدفوع' });
+      return true;
+    } catch (error) {
+      toast({ title: 'تعذر تحديث حالة الدفعة', description: friendlyError(error, 'حاولي مرة أخرى بعد قليل.') });
+      return false;
+    }
+  }, [user]);
 
   const updateProfile = useCallback(async (payload: ProfileUpdate): Promise<boolean> => {
     if (!user || !supabase) return false;
@@ -491,59 +374,25 @@ export function useMizanController(): MizanHomeProps & {
     try {
       const cleanedName = payload.displayName.trim();
       const cleanedEmail = payload.email?.trim() ? payload.email.trim().toLowerCase() : null;
-      const fullUpdate = await supabase
-        .from('profiles')
-        .update({
-          display_name: cleanedName,
+      const savedProfile = await mizanApiRequest<Profile>('/mizan/profile', {
+        method: 'PUT',
+        body: {
+          displayName: cleanedName,
           email: cleanedEmail,
           salary: payload.salary,
-          salary_day: payload.salaryDay,
-        })
-        .eq('id', user.id);
-
-      if (fullUpdate.error) {
-        if (isMissingColumnError(fullUpdate.error)) {
-          const salaryUpdate = await supabase
-            .from('profiles')
-            .update({ salary: payload.salary })
-            .eq('id', user.id);
-          if (salaryUpdate.error) {
-            toast({ title: 'تعذر حفظ البيانات', description: 'تحققي من الاتصال وحاولي مرة أخرى.' });
-            return false;
-          }
-          await supabase.auth.updateUser({
-            data: {
-              display_name: cleanedName,
-              contact_email: cleanedEmail,
-              salary_day: payload.salaryDay,
-            },
-          });
-        } else {
-          toast({ title: 'تعذر حفظ البيانات', description: 'تحققي من الاتصال وحاولي مرة أخرى.' });
-          return false;
-        }
-      }
+          salaryDay: payload.salaryDay,
+        },
+      });
 
       setAccount((previous) => ({
         ...previous,
-        profile: previous.profile
-          ? {
-              ...previous.profile,
-              displayName: cleanedName,
-              email: cleanedEmail,
-              salary: payload.salary,
-              salaryDay: payload.salaryDay,
-            }
-          : {
-              username: usernameForUser(user),
-              displayName: cleanedName,
-              email: cleanedEmail,
-              salary: payload.salary,
-              salaryDay: payload.salaryDay,
-            },
+        profile: savedProfile,
       }));
       toast({ title: 'تم حفظ بيانات حسابك' });
       return true;
+    } catch (error) {
+      toast({ title: 'تعذر حفظ البيانات', description: friendlyError(error, 'تحققي من الاتصال وحاولي مرة أخرى.') });
+      return false;
     } finally {
       setProfileSaving(false);
     }
@@ -561,55 +410,92 @@ export function useMizanController(): MizanHomeProps & {
       return true;
     }
 
-    const { data, error } = await supabase
-      .from('commitments')
-      .insert({
-        id,
-        user_id: user.id,
-        name: commitment.name.trim(),
-        kind: commitment.kind,
-        amount: commitment.amount,
-        due_date: commitment.dueDate,
-        frequency: commitment.frequency,
-        remaining_installments: commitment.remainingInstallments ?? null,
-        category: commitment.category ?? null,
-      })
-      .select('id, name, kind, amount, due_date, frequency, remaining_installments, category')
-      .single();
-
-    if (error || !data) {
-      if (isMissingTableError(error)) {
-        toast({
-          title: 'جداول Supabase غير مفعّلة بعد',
-          description: 'شغّلي ملف supabase/mizan_profiles_setup.sql في Supabase SQL Editor لحفظ الالتزامات.',
-        });
-      } else {
-        toast({ title: 'تعذر حفظ الالتزام', description: 'راجعي البيانات وحاولي مرة أخرى.' });
+    try {
+      const saved = await mizanApiRequest<Commitment>('/mizan/commitments', {
+        method: 'POST',
+        body: {
+          name: commitment.name.trim(),
+          kind: commitment.kind,
+          amount: commitment.amount,
+          paymentDay: Number(commitment.dueDate.slice(-2)),
+          remainingInstallments: commitment.kind === 'installment'
+            ? commitment.remainingInstallments ?? null
+            : null,
+        },
+      });
+      const withPayment = { ...saved, isPaid: false, isSample: false };
+      setAccount((previous) => ({
+        ...previous,
+        commitments: [...previous.commitments, withPayment].sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
+      }));
+      if (commitment.isPaid) {
+        await setCommitmentPayment(saved.id, true);
       }
+      toast({ title: 'تم حفظ الالتزام' });
+      return true;
+    } catch (error) {
+      toast({ title: 'تعذر حفظ الالتزام', description: friendlyError(error, 'راجعي البيانات وحاولي مرة أخرى.') });
       return false;
     }
+  }, [commitGuestData, setCommitmentPayment, user]);
 
-    const paymentStatus = commitment.isPaid ? 'paid' : 'unpaid';
-    await supabase.from('commitment_payments').upsert(
-      {
-        user_id: user.id,
-        commitment_id: String((data as DbRow).id),
-        due_date: commitment.dueDate,
-        amount: commitment.amount,
-        status: paymentStatus,
-        paid_at: commitment.isPaid ? new Date().toISOString() : null,
-      },
-      { onConflict: 'commitment_id,due_date' },
-    );
+  const updateCommitment = useCallback(async (id: string, commitment: Omit<Commitment, 'id'>): Promise<boolean> => {
+    if (!user || !supabase) {
+      commitGuestData((previous) => ({
+        ...previous,
+        commitments: previous.commitments
+          .map((item) => item.id === id ? { ...commitment, id, isSample: false } : item)
+          .sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
+      }));
+      return true;
+    }
+    try {
+      const saved = await mizanApiRequest<Commitment>(`/mizan/commitments/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        body: {
+          name: commitment.name.trim(),
+          kind: commitment.kind,
+          amount: commitment.amount,
+          paymentDay: Number(commitment.dueDate.slice(-2)),
+          remainingInstallments: commitment.kind === 'installment'
+            ? commitment.remainingInstallments ?? null
+            : null,
+        },
+      });
+      setAccount((previous) => ({
+        ...previous,
+        commitments: previous.commitments
+          .map((item) => item.id === id ? { ...saved, isPaid: item.isPaid, isSample: false } : item)
+          .sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
+      }));
+      toast({ title: 'تم تحديث الالتزام' });
+      return true;
+    } catch (error) {
+      toast({ title: 'تعذر تحديث الالتزام', description: friendlyError(error, 'حاولي مرة أخرى.') });
+      return false;
+    }
+  }, [commitGuestData, user]);
 
-    const paidSet = commitment.isPaid ? new Set([String((data as DbRow).id)]) : new Set<string>();
-    setAccount((previous) => ({
-      ...previous,
-      commitments: [...previous.commitments, rowToCommitment(data as DbRow, paidSet)]
-        .sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
-    }));
-    toast({ title: 'تم حفظ الالتزام' });
-    return true;
+  const deleteCommitment = useCallback(async (commitment: Commitment): Promise<boolean> => {
+    if (!user || !supabase) {
+      commitGuestData((previous) => ({
+        ...previous,
+        commitments: previous.commitments.filter((item) => item.id !== commitment.id),
+      }));
+      return true;
+    }
+    try {
+      await mizanApiRequest<void>(`/mizan/commitments/${encodeURIComponent(commitment.id)}`, { method: 'DELETE' });
+      setAccount((previous) => ({
+        ...previous,
+        commitments: previous.commitments.filter((item) => item.id !== commitment.id),
+      }));
+      toast({ title: 'تم حذف الالتزام' });
+      return true;
+    } catch (error) {
+      toast({ title: 'تعذر حذف الالتزام', description: friendlyError(error, 'حاولي مرة أخرى.') });
+      return false;
+    }
   }, [commitGuestData, user]);
 
   const addExpense = useCallback(async (expense: Omit<Expense, 'id'>): Promise<boolean> => {
@@ -623,71 +509,24 @@ export function useMizanController(): MizanHomeProps & {
       return true;
     }
 
-    if (expense.commitmentId) {
-      const linkedResult = await supabase.rpc('record_commitment_expense', {
-        p_expense_id: id,
-        p_user_id: user.id,
-        p_commitment_id: expense.commitmentId,
-        p_name: expense.name.trim(),
-        p_amount: expense.amount,
-        p_spent_at: expense.spentAt,
-        p_category: expense.category,
+    try {
+      const category = normalizeExpenseCategory(expense.category);
+      const saved = await mizanApiRequest<Expense>('/mizan/expenses', {
+        method: 'POST',
+        body: {
+          amount: expense.amount,
+          category,
+          note: expense.name.trim() || null,
+        },
       });
-      if (linkedResult.error) {
-        toast({
-          title: 'تعذر تسجيل الدفعة والمصروف معاً',
-          description: 'لم يُحفظ أي منهما. تحققي من حالة الالتزام وحاولي مرة أخرى.',
-        });
-        return false;
-      }
-
-      const mapped: Expense = {
-        ...expense,
-        id,
-        isLinkedPaidInstallment: true,
-        isSample: false,
-      };
-      setAccount((previous) => ({
-        ...previous,
-        expenses: [mapped, ...previous.expenses],
-        commitments: previous.commitments.map((c) =>
-          c.id === expense.commitmentId ? { ...c, isPaid: true } : c,
-        ),
-      }));
-      toast({ title: 'تم تسجيل الدفعة والمصروف معاً' });
+      setAccount((previous) => ({ ...previous, expenses: [saved, ...previous.expenses] }));
+      toast({ title: 'تم حفظ المصروف' });
       return true;
-    }
-
-    const { data, error } = await supabase
-      .from('expenses')
-      .insert({
-        id,
-        user_id: user.id,
-        name: expense.name.trim(),
-        amount: expense.amount,
-        spent_at: expense.spentAt,
-        category: expense.category,
-        commitment_id: null,
-      })
-      .select('id, name, amount, spent_at, category, commitment_id')
-      .single();
-    if (error || !data) {
-      if (isMissingTableError(error)) {
-        toast({
-          title: 'جداول Supabase غير مفعّلة بعد',
-          description: 'شغّلي ملف supabase/mizan_profiles_setup.sql في Supabase SQL Editor لحفظ المصاريف.',
-        });
-      } else {
-        toast({ title: 'تعذر حفظ المصروف', description: 'راجعي البيانات وحاولي مرة أخرى.' });
-      }
+    } catch (error) {
+      toast({ title: 'تعذر حفظ المصروف', description: friendlyError(error, 'راجعي البيانات وحاولي مرة أخرى.') });
       return false;
     }
-
-    const mapped = rowToExpense(data as DbRow);
-    setAccount((previous) => ({ ...previous, expenses: [mapped, ...previous.expenses] }));
-    toast({ title: 'تم حفظ المصروف' });
-    return true;
-  }, [account.commitments, commitGuestData, user]);
+  }, [commitGuestData, user]);
 
   const toggleCommitmentPaid = useCallback(async (commitment: Commitment): Promise<boolean> => {
     const nextPaid = !commitment.isPaid;
@@ -702,59 +541,24 @@ export function useMizanController(): MizanHomeProps & {
       return true;
     }
 
-    const { error } = await supabase.from('commitment_payments').upsert(
-      {
-        user_id: user.id,
-        commitment_id: commitment.id,
-        due_date: commitment.dueDate,
-        amount: commitment.amount,
-        status: nextPaid ? 'paid' : 'unpaid',
-        paid_at: nextPaid ? new Date().toISOString() : null,
-      },
-      { onConflict: 'commitment_id,due_date' },
-    );
-
-    if (error) {
-      toast({ title: 'تعذر تحديث حالة الدفعة', description: 'حاولي مرة أخرى بعد قليل.' });
-      return false;
-    }
-
-    setAccount((previous) => ({
-      ...previous,
-      commitments: previous.commitments.map((c) =>
-        c.id === commitment.id ? { ...c, isPaid: nextPaid } : c,
-      ),
-    }));
-    toast({ title: nextPaid ? 'تم تسجيل القسط كمدفوع بدون تكرار' : 'تمت إعادة الحالة إلى غير مدفوع' });
-    return true;
-  }, [commitGuestData, user]);
+    return setCommitmentPayment(commitment.id, nextPaid);
+  }, [commitGuestData, setCommitmentPayment, user]);
 
   const saveJamiyyaSummary = useCallback(async (summary: Jamiyya) => {
     if (!user || !supabase) {
       setAuthError('سجّلي الدخول لحفظ ملخص الجمعية.');
       return;
     }
-    const { data, error } = await supabase
-      .from('mizan_jamiyyah')
-      .upsert({
-        user_id: user.id,
-        title: summary.title.trim(),
-        phase_label: summary.phaseLabel.trim(),
-        turn_number: summary.turnNumber,
-        payout_amount: summary.payoutAmount,
-        contribution_amount: summary.contributionAmount,
-        next_payment_date: summary.nextPaymentDate,
-        completed_payments: summary.completedPayments,
-        total_payments: summary.totalPayments,
-      }, { onConflict: 'user_id' })
-      .select('title, phase_label, turn_number, payout_amount, contribution_amount, next_payment_date, completed_payments, total_payments')
-      .single();
-    if (error || !data) {
-      toast({ title: 'تعذر حفظ ملخص الجمعية', description: 'راجعي الأرقام وحاولي مرة أخرى.' });
-      return;
+    try {
+      const saved = await mizanApiRequest<Jamiyya>('/mizan/jamiyya', {
+        method: 'PUT',
+        body: summary,
+      });
+      setAccount((previous) => ({ ...previous, jamiyya: saved }));
+      toast({ title: 'تم حفظ ملخص الجمعية' });
+    } catch (error) {
+      toast({ title: 'تعذر حفظ ملخص الجمعية', description: friendlyError(error, 'راجعي الأرقام وحاولي مرة أخرى.') });
     }
-    setAccount((previous) => ({ ...previous, jamiyya: rowToJamiyya(data as DbRow) }));
-    toast({ title: 'تم حفظ ملخص الجمعية' });
   }, [user]);
 
   const submitAuth = useCallback(async (
@@ -816,7 +620,7 @@ export function useMizanController(): MizanHomeProps & {
         setUser(authenticatedUser);
         const guest = guestDataRef.current;
         try {
-          await importGuestData(authenticatedUser.id, guest);
+          await importGuestData(guest);
           clearGuestData();
           guestDataRef.current = emptyGuestData();
           setGuestData(guestDataRef.current);
@@ -919,6 +723,8 @@ export function useMizanController(): MizanHomeProps & {
     onChangePassword: changePassword,
     onUpdateNotifications: updateNotifications,
     onAddCommitment: addCommitment,
+    onUpdateCommitment: updateCommitment,
+    onDeleteCommitment: deleteCommitment,
     onAddExpense: addExpense,
     onToggleCommitmentPaid: toggleCommitmentPaid,
     onSaveJamiyyaSummary: (summary) => void saveJamiyyaSummary(summary),
@@ -929,50 +735,31 @@ export function useMizanController(): MizanHomeProps & {
   };
 }
 
-async function importGuestData(userId: string, guest: GuestData) {
-  if (!supabase) throw new Error('إعداد Supabase غير مكتمل.');
-
-  if (guest.salary !== null) {
-    const { error } = await supabase
-      .from('profiles')
-      .update({ salary: guest.salary })
-      .eq('id', userId);
-    if (error) throw new Error('تعذر نقل الراتب.');
-  }
-
+async function importGuestData(guest: GuestData) {
   const commitments = withoutSample(guest.commitments);
-  if (commitments.length) {
-    const { error } = await supabase.from('commitments').upsert(
-      commitments.map(({ id, name, kind, amount, dueDate, frequency, remainingInstallments, category }) => ({
+  const expenses = withoutSample(guest.expenses);
+  await mizanApiRequest('/mizan/import-guest', {
+    method: 'POST',
+    body: {
+      salary: guest.salary,
+      commitments: commitments.map(({ id, name, kind, amount, dueDate, frequency, remainingInstallments, category }) => ({
         id,
-        user_id: userId,
         name,
         kind,
         amount,
-        due_date: dueDate,
+        dueDate,
         frequency,
-        remaining_installments: remainingInstallments ?? null,
+        remainingInstallments: remainingInstallments ?? null,
         category: category ?? null,
       })),
-      { onConflict: 'id' },
-    );
-    if (error && !isMissingTableError(error)) throw new Error('تعذر نقل الالتزامات.');
-  }
-
-  const expenses = withoutSample(guest.expenses);
-  if (expenses.length) {
-    const { error } = await supabase.from('expenses').upsert(
-      expenses.map(({ id, name, amount, spentAt, category, commitmentId }) => ({
+      expenses: expenses.map(({ id, name, amount, spentAt, category, commitmentId }) => ({
         id,
-        user_id: userId,
         name,
         amount,
-        spent_at: spentAt,
-        category,
-        commitment_id: commitmentId,
+        spentAt,
+        category: category ?? null,
+        commitmentId,
       })),
-      { onConflict: 'id' },
-    );
-    if (error && !isMissingTableError(error)) throw new Error('تعذر نقل المصاريف.');
-  }
+    },
+  });
 }

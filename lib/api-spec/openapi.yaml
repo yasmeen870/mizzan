@@ -11,7 +11,7 @@ tags:
   - name: health
     description: Health operations
   - name: mizan
-    description: Mizan AI assistant
+    description: Mizan account data and assistant
 paths:
   /healthz:
     get:
@@ -63,7 +63,319 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /mizan/data:
+    get:
+      operationId: getMizanData
+      tags: [mizan]
+      summary: Load the authenticated user's Mizan data
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Profile, commitments, expenses and payments
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MizanData"
+        "401":
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /mizan/profile:
+    put:
+      operationId: updateMizanProfile
+      tags: [mizan]
+      summary: Update the authenticated user's profile
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MizanProfileInput"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MizanProfile"
+        "400":
+          description: Invalid profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /mizan/commitments:
+    post:
+      operationId: createMizanCommitment
+      tags: [mizan]
+      summary: Create a monthly commitment
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MizanCommitmentInput"
+      responses:
+        "201":
+          description: Created commitment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MizanCommitmentRecord"
+        "400":
+          description: Invalid commitment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /mizan/commitments/{id}:
+    patch:
+      operationId: updateMizanCommitment
+      tags: [mizan]
+      summary: Update one of the authenticated user's commitments
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MizanCommitmentInput"
+      responses:
+        "200":
+          description: Updated commitment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MizanCommitmentRecord"
+        "400":
+          description: Invalid commitment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Commitment not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: deleteMizanCommitment
+      tags: [mizan]
+      summary: Delete one of the authenticated user's commitments
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Commitment deleted
+        "401":
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Commitment not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /mizan/commitments/{id}/payment:
+    put:
+      operationId: setMizanCommitmentPayment
+      tags: [mizan]
+      summary: Mark this month's commitment payment
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MizanPaymentInput"
+      responses:
+        "200":
+          description: Updated monthly payment status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MizanPaymentRecord"
+        "400":
+          description: Invalid payment status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Commitment not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Payment is linked to a recorded expense
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /mizan/expenses:
+    post:
+      operationId: createMizanExpense
+      tags: [mizan]
+      summary: Record an expense for today
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MizanExpenseInput"
+      responses:
+        "201":
+          description: Created expense
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MizanExpenseRecord"
+        "400":
+          description: Invalid expense
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /mizan/jamiyya:
+    put:
+      operationId: saveMizanJamiyya
+      tags: [mizan]
+      summary: Save the authenticated user's jamiyya summary
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MizanJamiyyaInput"
+      responses:
+        "200":
+          description: Saved jamiyya summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MizanJamiyyaRecord"
+        "400":
+          description: Invalid jamiyya summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /mizan/import-guest:
+    post:
+      operationId: importMizanGuestData
+      tags: [mizan]
+      summary: Import guest data into the authenticated user's account
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MizanGuestImportInput"
+      responses:
+        "200":
+          description: Guest data imported
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  imported:
+                    type: boolean
+                required: [imported]
+        "400":
+          description: Invalid guest data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
   schemas:
     HealthStatus:
       type: object
@@ -79,6 +391,157 @@ components:
           type: string
       required:
         - error
+    MizanProfile:
+      type: object
+      properties:
+        username: { type: string }
+        displayName: { type: ["string", "null"] }
+        email: { type: ["string", "null"] }
+        salary: { type: number }
+        salaryDay: { type: ["integer", "null"] }
+      required: [username, displayName, email, salary, salaryDay]
+    MizanProfileInput:
+      type: object
+      properties:
+        displayName: { type: string, minLength: 2, maxLength: 40 }
+        email: { type: ["string", "null"], format: email }
+        salary: { type: number, exclusiveMinimum: 0, maximum: 1000000 }
+        salaryDay: { type: integer, minimum: 1, maximum: 31 }
+      required: [displayName, email, salary, salaryDay]
+    MizanCommitmentRecord:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        kind: { type: string, enum: [subscription, jamiyya, installment] }
+        amount: { type: number }
+        dueDate: { type: string, format: date }
+        frequency: { type: string, enum: [monthly, one-time] }
+        remainingInstallments: { type: ["integer", "null"] }
+        category: { type: ["string", "null"] }
+        isPaid: { type: boolean }
+      required: [id, name, kind, amount, dueDate, frequency, remainingInstallments, category, isPaid]
+    MizanCommitmentInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        kind: { type: string, enum: [subscription, jamiyya, installment] }
+        amount: { type: number, exclusiveMinimum: 0, maximum: 1000000 }
+        paymentDay: { type: integer, minimum: 1, maximum: 28 }
+        remainingInstallments: { type: ["integer", "null"], minimum: 1, maximum: 360 }
+      required: [name, kind, amount, paymentDay]
+    MizanExpenseRecord:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        amount: { type: number }
+        spentAt: { type: string, format: date }
+        category: { type: ["string", "null"] }
+        commitmentId: { type: ["string", "null"], format: uuid }
+        isLinkedPaidInstallment: { type: boolean }
+      required: [id, name, amount, spentAt, category, commitmentId, isLinkedPaidInstallment]
+    MizanExpenseInput:
+      type: object
+      properties:
+        amount: { type: number, exclusiveMinimum: 0, maximum: 1000000 }
+        category: { type: string, enum: [food, transport, shopping, other] }
+        note: { type: ["string", "null"], maxLength: 200 }
+      required: [amount, category, note]
+    MizanPaymentRecord:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        commitmentId: { type: string, format: uuid }
+        dueDate: { type: string, format: date }
+        amount: { type: number }
+        status: { type: string, enum: [unpaid, paid] }
+        paidAt: { type: ["string", "null"], format: date-time }
+        expenseId: { type: ["string", "null"], format: uuid }
+      required: [id, commitmentId, dueDate, amount, status, paidAt, expenseId]
+    MizanPaymentInput:
+      type: object
+      properties:
+        paid: { type: boolean }
+      required: [paid]
+    MizanJamiyyaRecord:
+      type: object
+      properties:
+        title: { type: string }
+        phaseLabel: { type: string }
+        turnNumber: { type: integer }
+        payoutAmount: { type: number }
+        contributionAmount: { type: number }
+        nextPaymentDate: { type: string, format: date }
+        completedPayments: { type: integer }
+        totalPayments: { type: integer }
+      required: [title, phaseLabel, turnNumber, payoutAmount, contributionAmount, nextPaymentDate, completedPayments, totalPayments]
+    MizanJamiyyaInput:
+      type: object
+      properties:
+        title: { type: string, minLength: 2, maxLength: 80 }
+        phaseLabel: { type: string, minLength: 2, maxLength: 80 }
+        turnNumber: { type: integer, minimum: 1 }
+        payoutAmount: { type: number, exclusiveMinimum: 0 }
+        contributionAmount: { type: number, exclusiveMinimum: 0 }
+        nextPaymentDate: { type: string, format: date }
+        completedPayments: { type: integer, minimum: 0 }
+        totalPayments: { type: integer, minimum: 1 }
+      required: [title, phaseLabel, turnNumber, payoutAmount, contributionAmount, nextPaymentDate, completedPayments, totalPayments]
+    MizanData:
+      type: object
+      properties:
+        profile: { $ref: "#/components/schemas/MizanProfile" }
+        commitments:
+          type: array
+          items: { $ref: "#/components/schemas/MizanCommitmentRecord" }
+        expenses:
+          type: array
+          items: { $ref: "#/components/schemas/MizanExpenseRecord" }
+        payments:
+          type: array
+          items: { $ref: "#/components/schemas/MizanPaymentRecord" }
+        jamiyya:
+          anyOf:
+            - $ref: "#/components/schemas/MizanJamiyyaRecord"
+            - type: "null"
+        previousMonthExpenses: { type: number }
+      required: [profile, commitments, expenses, payments, jamiyya, previousMonthExpenses]
+    MizanGuestCommitmentInput:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 80 }
+        kind: { type: string, enum: [subscription, jamiyya, installment] }
+        amount: { type: number, exclusiveMinimum: 0 }
+        dueDate: { type: string, format: date }
+        frequency: { type: string, enum: [monthly, one-time] }
+        remainingInstallments: { type: ["integer", "null"] }
+        category: { type: ["string", "null"] }
+      required: [id, name, kind, amount, dueDate, frequency]
+    MizanGuestExpenseInput:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        amount: { type: number, exclusiveMinimum: 0 }
+        spentAt: { type: string, format: date }
+        category: { type: ["string", "null"] }
+        commitmentId: { type: ["string", "null"], format: uuid }
+      required: [id, name, amount, spentAt]
+    MizanGuestImportInput:
+      type: object
+      properties:
+        salary: { type: ["number", "null"], minimum: 0, maximum: 1000000 }
+        commitments:
+          type: array
+          maxItems: 200
+          items: { $ref: "#/components/schemas/MizanGuestCommitmentInput" }
+        expenses:
+          type: array
+          maxItems: 1000
+          items: { $ref: "#/components/schemas/MizanGuestExpenseInput" }
+      required: [salary, commitments, expenses]
     MizanAssistantCommitment:
       type: object
       properties:

@@ -13,6 +13,270 @@ export interface ApiError {
   error: string;
 }
 
+export interface MizanProfile {
+  username: string;
+  /** @nullable */
+  displayName: string | null;
+  /** @nullable */
+  email: string | null;
+  salary: number;
+  /** @nullable */
+  salaryDay: number | null;
+}
+
+export interface MizanProfileInput {
+  /**
+     * @minLength 2
+     * @maxLength 40
+     */
+  displayName: string;
+  /** @nullable */
+  email: string | null;
+  /**
+     * @maximum 1000000
+     * @exclusiveMinimum 0
+     */
+  salary: number;
+  /**
+     * @minimum 1
+     * @maximum 31
+     */
+  salaryDay: number;
+}
+
+export type MizanCommitmentRecordKind = typeof MizanCommitmentRecordKind[keyof typeof MizanCommitmentRecordKind];
+
+
+export const MizanCommitmentRecordKind = {
+  subscription: 'subscription',
+  jamiyya: 'jamiyya',
+  installment: 'installment',
+} as const;
+
+export type MizanCommitmentRecordFrequency = typeof MizanCommitmentRecordFrequency[keyof typeof MizanCommitmentRecordFrequency];
+
+
+export const MizanCommitmentRecordFrequency = {
+  monthly: 'monthly',
+  'one-time': 'one-time',
+} as const;
+
+export interface MizanCommitmentRecord {
+  id: string;
+  name: string;
+  kind: MizanCommitmentRecordKind;
+  amount: number;
+  dueDate: string;
+  frequency: MizanCommitmentRecordFrequency;
+  /** @nullable */
+  remainingInstallments: number | null;
+  /** @nullable */
+  category: string | null;
+  isPaid: boolean;
+}
+
+export type MizanCommitmentInputKind = typeof MizanCommitmentInputKind[keyof typeof MizanCommitmentInputKind];
+
+
+export const MizanCommitmentInputKind = {
+  subscription: 'subscription',
+  jamiyya: 'jamiyya',
+  installment: 'installment',
+} as const;
+
+export interface MizanCommitmentInput {
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  name: string;
+  kind: MizanCommitmentInputKind;
+  /**
+     * @maximum 1000000
+     * @exclusiveMinimum 0
+     */
+  amount: number;
+  /**
+     * @minimum 1
+     * @maximum 28
+     */
+  paymentDay: number;
+  /**
+     * @minimum 1
+     * @maximum 360
+     * @nullable
+     */
+  remainingInstallments?: number | null;
+}
+
+export interface MizanExpenseRecord {
+  id: string;
+  name: string;
+  amount: number;
+  spentAt: string;
+  /** @nullable */
+  category: string | null;
+  /** @nullable */
+  commitmentId: string | null;
+  isLinkedPaidInstallment: boolean;
+}
+
+export type MizanExpenseInputCategory = typeof MizanExpenseInputCategory[keyof typeof MizanExpenseInputCategory];
+
+
+export const MizanExpenseInputCategory = {
+  food: 'food',
+  transport: 'transport',
+  shopping: 'shopping',
+  other: 'other',
+} as const;
+
+export interface MizanExpenseInput {
+  /**
+     * @maximum 1000000
+     * @exclusiveMinimum 0
+     */
+  amount: number;
+  category: MizanExpenseInputCategory;
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  note: string | null;
+}
+
+export type MizanPaymentRecordStatus = typeof MizanPaymentRecordStatus[keyof typeof MizanPaymentRecordStatus];
+
+
+export const MizanPaymentRecordStatus = {
+  unpaid: 'unpaid',
+  paid: 'paid',
+} as const;
+
+export interface MizanPaymentRecord {
+  id: string;
+  commitmentId: string;
+  dueDate: string;
+  amount: number;
+  status: MizanPaymentRecordStatus;
+  /** @nullable */
+  paidAt: string | null;
+  /** @nullable */
+  expenseId: string | null;
+}
+
+export interface MizanPaymentInput {
+  paid: boolean;
+}
+
+export interface MizanJamiyyaRecord {
+  title: string;
+  phaseLabel: string;
+  turnNumber: number;
+  payoutAmount: number;
+  contributionAmount: number;
+  nextPaymentDate: string;
+  completedPayments: number;
+  totalPayments: number;
+}
+
+export interface MizanJamiyyaInput {
+  /**
+     * @minLength 2
+     * @maxLength 80
+     */
+  title: string;
+  /**
+     * @minLength 2
+     * @maxLength 80
+     */
+  phaseLabel: string;
+  /** @minimum 1 */
+  turnNumber: number;
+  /** @exclusiveMinimum 0 */
+  payoutAmount: number;
+  /** @exclusiveMinimum 0 */
+  contributionAmount: number;
+  nextPaymentDate: string;
+  /** @minimum 0 */
+  completedPayments: number;
+  /** @minimum 1 */
+  totalPayments: number;
+}
+
+export interface MizanData {
+  profile: MizanProfile;
+  commitments: MizanCommitmentRecord[];
+  expenses: MizanExpenseRecord[];
+  payments: MizanPaymentRecord[];
+  jamiyya: MizanJamiyyaRecord | null;
+  previousMonthExpenses: number;
+}
+
+export type MizanGuestCommitmentInputKind = typeof MizanGuestCommitmentInputKind[keyof typeof MizanGuestCommitmentInputKind];
+
+
+export const MizanGuestCommitmentInputKind = {
+  subscription: 'subscription',
+  jamiyya: 'jamiyya',
+  installment: 'installment',
+} as const;
+
+export type MizanGuestCommitmentInputFrequency = typeof MizanGuestCommitmentInputFrequency[keyof typeof MizanGuestCommitmentInputFrequency];
+
+
+export const MizanGuestCommitmentInputFrequency = {
+  monthly: 'monthly',
+  'one-time': 'one-time',
+} as const;
+
+export interface MizanGuestCommitmentInput {
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  name: string;
+  kind: MizanGuestCommitmentInputKind;
+  /** @exclusiveMinimum 0 */
+  amount: number;
+  dueDate: string;
+  frequency: MizanGuestCommitmentInputFrequency;
+  /** @nullable */
+  remainingInstallments?: number | null;
+  /** @nullable */
+  category?: string | null;
+}
+
+export interface MizanGuestExpenseInput {
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  name: string;
+  /** @exclusiveMinimum 0 */
+  amount: number;
+  spentAt: string;
+  /** @nullable */
+  category?: string | null;
+  /** @nullable */
+  commitmentId?: string | null;
+}
+
+export interface MizanGuestImportInput {
+  /**
+     * @minimum 0
+     * @maximum 1000000
+     * @nullable
+     */
+  salary: number | null;
+  /** @maxItems 200 */
+  commitments: MizanGuestCommitmentInput[];
+  /** @maxItems 1000 */
+  expenses: MizanGuestExpenseInput[];
+}
+
 export type MizanAssistantCommitmentKind = typeof MizanAssistantCommitmentKind[keyof typeof MizanAssistantCommitmentKind];
 
 
@@ -202,4 +466,8 @@ export interface MizanAssistantChatOutput {
   assessment: MizanAssistantAssessment | null;
   proposedEntry?: MizanAssistantProposedEntry | null;
 }
+
+export type ImportMizanGuestData200 = {
+  imported: boolean;
+};
 

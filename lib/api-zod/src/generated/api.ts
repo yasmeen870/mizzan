@@ -124,3 +124,319 @@ export const SendMizanAssistantMessageResponse = zod.object({
 })
 
 
+/**
+ * @summary Load the authenticated user's Mizan data
+ */
+export const GetMizanDataResponse = zod.object({
+  "profile": zod.object({
+  "username": zod.string(),
+  "displayName": zod.string().nullable(),
+  "email": zod.string().nullable(),
+  "salary": zod.number(),
+  "salaryDay": zod.int().nullable()
+}),
+  "commitments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "kind": zod.enum(['subscription', 'jamiyya', 'installment']),
+  "amount": zod.number(),
+  "dueDate": zod.coerce.date(),
+  "frequency": zod.enum(['monthly', 'one-time']),
+  "remainingInstallments": zod.int().nullable(),
+  "category": zod.string().nullable(),
+  "isPaid": zod.boolean()
+})),
+  "expenses": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "amount": zod.number(),
+  "spentAt": zod.coerce.date(),
+  "category": zod.string().nullable(),
+  "commitmentId": zod.uuid().nullable(),
+  "isLinkedPaidInstallment": zod.boolean()
+})),
+  "payments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "commitmentId": zod.uuid(),
+  "dueDate": zod.coerce.date(),
+  "amount": zod.number(),
+  "status": zod.enum(['unpaid', 'paid']),
+  "paidAt": zod.coerce.date().nullable(),
+  "expenseId": zod.uuid().nullable()
+})),
+  "jamiyya": zod.union([zod.object({
+  "title": zod.string(),
+  "phaseLabel": zod.string(),
+  "turnNumber": zod.int(),
+  "payoutAmount": zod.number(),
+  "contributionAmount": zod.number(),
+  "nextPaymentDate": zod.coerce.date(),
+  "completedPayments": zod.int(),
+  "totalPayments": zod.int()
+}),zod.null()]),
+  "previousMonthExpenses": zod.number()
+})
+
+
+/**
+ * @summary Update the authenticated user's profile
+ */
+export const updateMizanProfileBodyDisplayNameMin = 2;
+export const updateMizanProfileBodyDisplayNameMax = 40;
+
+export const updateMizanProfileBodySalaryExclusiveMin = 0;
+export const updateMizanProfileBodySalaryMax = 1000000;
+
+export const updateMizanProfileBodySalaryDayMin = 1;
+export const updateMizanProfileBodySalaryDayMax = 31;
+
+
+
+export const UpdateMizanProfileBody = zod.object({
+  "displayName": zod.string().min(updateMizanProfileBodyDisplayNameMin).max(updateMizanProfileBodyDisplayNameMax),
+  "email": zod.email().nullable(),
+  "salary": zod.number().gt(updateMizanProfileBodySalaryExclusiveMin).max(updateMizanProfileBodySalaryMax),
+  "salaryDay": zod.int().min(updateMizanProfileBodySalaryDayMin).max(updateMizanProfileBodySalaryDayMax)
+})
+
+export const UpdateMizanProfileResponse = zod.object({
+  "username": zod.string(),
+  "displayName": zod.string().nullable(),
+  "email": zod.string().nullable(),
+  "salary": zod.number(),
+  "salaryDay": zod.int().nullable()
+})
+
+
+/**
+ * @summary Create a monthly commitment
+ */
+export const createMizanCommitmentBodyNameMin = 1;
+export const createMizanCommitmentBodyNameMax = 80;
+
+export const createMizanCommitmentBodyAmountExclusiveMin = 0;
+export const createMizanCommitmentBodyAmountMax = 1000000;
+
+export const createMizanCommitmentBodyPaymentDayMin = 1;
+export const createMizanCommitmentBodyPaymentDayMax = 28;
+
+export const createMizanCommitmentBodyRemainingInstallmentsMin = 1;
+export const createMizanCommitmentBodyRemainingInstallmentsMax = 360;
+
+
+
+export const CreateMizanCommitmentBody = zod.object({
+  "name": zod.string().min(createMizanCommitmentBodyNameMin).max(createMizanCommitmentBodyNameMax),
+  "kind": zod.enum(['subscription', 'jamiyya', 'installment']),
+  "amount": zod.number().gt(createMizanCommitmentBodyAmountExclusiveMin).max(createMizanCommitmentBodyAmountMax),
+  "paymentDay": zod.int().min(createMizanCommitmentBodyPaymentDayMin).max(createMizanCommitmentBodyPaymentDayMax),
+  "remainingInstallments": zod.int().min(createMizanCommitmentBodyRemainingInstallmentsMin).max(createMizanCommitmentBodyRemainingInstallmentsMax).nullish()
+})
+
+export const CreateMizanCommitmentResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "kind": zod.enum(['subscription', 'jamiyya', 'installment']),
+  "amount": zod.number(),
+  "dueDate": zod.coerce.date(),
+  "frequency": zod.enum(['monthly', 'one-time']),
+  "remainingInstallments": zod.int().nullable(),
+  "category": zod.string().nullable(),
+  "isPaid": zod.boolean()
+})
+
+
+/**
+ * @summary Update one of the authenticated user's commitments
+ */
+export const UpdateMizanCommitmentParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const updateMizanCommitmentBodyNameMin = 1;
+export const updateMizanCommitmentBodyNameMax = 80;
+
+export const updateMizanCommitmentBodyAmountExclusiveMin = 0;
+export const updateMizanCommitmentBodyAmountMax = 1000000;
+
+export const updateMizanCommitmentBodyPaymentDayMin = 1;
+export const updateMizanCommitmentBodyPaymentDayMax = 28;
+
+export const updateMizanCommitmentBodyRemainingInstallmentsMin = 1;
+export const updateMizanCommitmentBodyRemainingInstallmentsMax = 360;
+
+
+
+export const UpdateMizanCommitmentBody = zod.object({
+  "name": zod.string().min(updateMizanCommitmentBodyNameMin).max(updateMizanCommitmentBodyNameMax),
+  "kind": zod.enum(['subscription', 'jamiyya', 'installment']),
+  "amount": zod.number().gt(updateMizanCommitmentBodyAmountExclusiveMin).max(updateMizanCommitmentBodyAmountMax),
+  "paymentDay": zod.int().min(updateMizanCommitmentBodyPaymentDayMin).max(updateMizanCommitmentBodyPaymentDayMax),
+  "remainingInstallments": zod.int().min(updateMizanCommitmentBodyRemainingInstallmentsMin).max(updateMizanCommitmentBodyRemainingInstallmentsMax).nullish()
+})
+
+export const UpdateMizanCommitmentResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "kind": zod.enum(['subscription', 'jamiyya', 'installment']),
+  "amount": zod.number(),
+  "dueDate": zod.coerce.date(),
+  "frequency": zod.enum(['monthly', 'one-time']),
+  "remainingInstallments": zod.int().nullable(),
+  "category": zod.string().nullable(),
+  "isPaid": zod.boolean()
+})
+
+
+/**
+ * @summary Delete one of the authenticated user's commitments
+ */
+export const DeleteMizanCommitmentParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const DeleteMizanCommitmentResponse = zod.void()
+
+
+/**
+ * @summary Mark this month's commitment payment
+ */
+export const SetMizanCommitmentPaymentParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const SetMizanCommitmentPaymentBody = zod.object({
+  "paid": zod.boolean()
+})
+
+export const SetMizanCommitmentPaymentResponse = zod.object({
+  "id": zod.uuid(),
+  "commitmentId": zod.uuid(),
+  "dueDate": zod.coerce.date(),
+  "amount": zod.number(),
+  "status": zod.enum(['unpaid', 'paid']),
+  "paidAt": zod.coerce.date().nullable(),
+  "expenseId": zod.uuid().nullable()
+})
+
+
+/**
+ * @summary Record an expense for today
+ */
+export const createMizanExpenseBodyAmountExclusiveMin = 0;
+export const createMizanExpenseBodyAmountMax = 1000000;
+
+export const createMizanExpenseBodyNoteMax = 200;
+
+
+
+export const CreateMizanExpenseBody = zod.object({
+  "amount": zod.number().gt(createMizanExpenseBodyAmountExclusiveMin).max(createMizanExpenseBodyAmountMax),
+  "category": zod.enum(['food', 'transport', 'shopping', 'other']),
+  "note": zod.string().max(createMizanExpenseBodyNoteMax).nullable()
+})
+
+export const CreateMizanExpenseResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "amount": zod.number(),
+  "spentAt": zod.coerce.date(),
+  "category": zod.string().nullable(),
+  "commitmentId": zod.uuid().nullable(),
+  "isLinkedPaidInstallment": zod.boolean()
+})
+
+
+/**
+ * @summary Save the authenticated user's jamiyya summary
+ */
+export const saveMizanJamiyyaBodyTitleMin = 2;
+export const saveMizanJamiyyaBodyTitleMax = 80;
+
+export const saveMizanJamiyyaBodyPhaseLabelMin = 2;
+export const saveMizanJamiyyaBodyPhaseLabelMax = 80;
+
+export const saveMizanJamiyyaBodyTurnNumberMin = 1;
+
+export const saveMizanJamiyyaBodyPayoutAmountExclusiveMin = 0;
+
+export const saveMizanJamiyyaBodyContributionAmountExclusiveMin = 0;
+
+export const saveMizanJamiyyaBodyCompletedPaymentsMin = 0;
+
+export const saveMizanJamiyyaBodyTotalPaymentsMin = 1;
+
+
+
+export const SaveMizanJamiyyaBody = zod.object({
+  "title": zod.string().min(saveMizanJamiyyaBodyTitleMin).max(saveMizanJamiyyaBodyTitleMax),
+  "phaseLabel": zod.string().min(saveMizanJamiyyaBodyPhaseLabelMin).max(saveMizanJamiyyaBodyPhaseLabelMax),
+  "turnNumber": zod.int().min(saveMizanJamiyyaBodyTurnNumberMin),
+  "payoutAmount": zod.number().gt(saveMizanJamiyyaBodyPayoutAmountExclusiveMin),
+  "contributionAmount": zod.number().gt(saveMizanJamiyyaBodyContributionAmountExclusiveMin),
+  "nextPaymentDate": zod.coerce.date(),
+  "completedPayments": zod.int().min(saveMizanJamiyyaBodyCompletedPaymentsMin),
+  "totalPayments": zod.int().min(saveMizanJamiyyaBodyTotalPaymentsMin)
+})
+
+export const SaveMizanJamiyyaResponse = zod.object({
+  "title": zod.string(),
+  "phaseLabel": zod.string(),
+  "turnNumber": zod.int(),
+  "payoutAmount": zod.number(),
+  "contributionAmount": zod.number(),
+  "nextPaymentDate": zod.coerce.date(),
+  "completedPayments": zod.int(),
+  "totalPayments": zod.int()
+})
+
+
+/**
+ * @summary Import guest data into the authenticated user's account
+ */
+export const importMizanGuestDataBodySalaryMin = 0;
+export const importMizanGuestDataBodySalaryMax = 1000000;
+
+export const importMizanGuestDataBodyCommitmentsItemNameMin = 1;
+export const importMizanGuestDataBodyCommitmentsItemNameMax = 80;
+
+export const importMizanGuestDataBodyCommitmentsItemAmountExclusiveMin = 0;
+
+export const importMizanGuestDataBodyCommitmentsMax = 200;
+
+export const importMizanGuestDataBodyExpensesItemNameMin = 1;
+export const importMizanGuestDataBodyExpensesItemNameMax = 200;
+
+export const importMizanGuestDataBodyExpensesItemAmountExclusiveMin = 0;
+
+export const importMizanGuestDataBodyExpensesMax = 1000;
+
+
+
+export const ImportMizanGuestDataBody = zod.object({
+  "salary": zod.number().min(importMizanGuestDataBodySalaryMin).max(importMizanGuestDataBodySalaryMax).nullable(),
+  "commitments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string().min(importMizanGuestDataBodyCommitmentsItemNameMin).max(importMizanGuestDataBodyCommitmentsItemNameMax),
+  "kind": zod.enum(['subscription', 'jamiyya', 'installment']),
+  "amount": zod.number().gt(importMizanGuestDataBodyCommitmentsItemAmountExclusiveMin),
+  "dueDate": zod.coerce.date(),
+  "frequency": zod.enum(['monthly', 'one-time']),
+  "remainingInstallments": zod.int().nullish(),
+  "category": zod.string().nullish()
+})).max(importMizanGuestDataBodyCommitmentsMax),
+  "expenses": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string().min(importMizanGuestDataBodyExpensesItemNameMin).max(importMizanGuestDataBodyExpensesItemNameMax),
+  "amount": zod.number().gt(importMizanGuestDataBodyExpensesItemAmountExclusiveMin),
+  "spentAt": zod.coerce.date(),
+  "category": zod.string().nullish(),
+  "commitmentId": zod.uuid().nullish()
+})).max(importMizanGuestDataBodyExpensesMax)
+})
+
+export const ImportMizanGuestDataResponse = zod.object({
+  "imported": zod.boolean()
+})
+
+

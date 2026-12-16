@@ -27,8 +27,21 @@ import type {
 import type {
   ApiError,
   HealthStatus,
+  ImportMizanGuestData200,
   MizanAssistantChatInput,
-  MizanAssistantChatOutput
+  MizanAssistantChatOutput,
+  MizanCommitmentInput,
+  MizanCommitmentRecord,
+  MizanData,
+  MizanExpenseInput,
+  MizanExpenseRecord,
+  MizanGuestImportInput,
+  MizanJamiyyaInput,
+  MizanJamiyyaRecord,
+  MizanPaymentInput,
+  MizanPaymentRecord,
+  MizanProfile,
+  MizanProfileInput
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -266,5 +279,684 @@ export const useSendMizanAssistantMessage = <TError = ErrorType<ApiError>,
         TContext
       > => {
       return useMutation(getSendMizanAssistantMessageMutationOptions(options), queryClient);
+    }
+
+export const getGetMizanDataUrl = () => {
+
+
+
+
+  return `/api/mizan/data`
+}
+
+/**
+ * @summary Load the authenticated user's Mizan data
+ */
+export const getMizanData = async ( options?: Parameters<typeof customFetch>[1]): Promise<MizanData> => {
+
+  return customFetch<MizanData>(getGetMizanDataUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMizanDataQueryKey = () => {
+    return [
+    `/api/mizan/data`
+    ] as const;
+    }
+
+
+export const getGetMizanDataQueryOptions = <TData = Awaited<ReturnType<typeof getMizanData>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMizanData>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMizanDataQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMizanData>>> = ({ signal }) => getMizanData({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMizanData>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMizanDataQueryResult = NonNullable<Awaited<ReturnType<typeof getMizanData>>>
+export type GetMizanDataQueryError = ErrorType<ApiError>
+
+
+/** @summary Load the authenticated user's Mizan data */
+export function useGetMizanData<TData = Awaited<ReturnType<typeof getMizanData>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMizanData>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMizanData>>,
+          TError,
+          Awaited<ReturnType<typeof getMizanData>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Load the authenticated user's Mizan data */
+export function useGetMizanData<TData = Awaited<ReturnType<typeof getMizanData>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMizanData>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMizanData>>,
+          TError,
+          Awaited<ReturnType<typeof getMizanData>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Load the authenticated user's Mizan data */
+export function useGetMizanData<TData = Awaited<ReturnType<typeof getMizanData>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMizanData>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Load the authenticated user's Mizan data */
+export function useGetMizanData<TData = Awaited<ReturnType<typeof getMizanData>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMizanData>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMizanDataQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateMizanProfileUrl = () => {
+
+
+
+
+  return `/api/mizan/profile`
+}
+
+/**
+ * @summary Update the authenticated user's profile
+ */
+export const updateMizanProfile = async (mizanProfileInput: MizanProfileInput, options?: Parameters<typeof customFetch>[1]): Promise<MizanProfile> => {
+
+  return customFetch<MizanProfile>(getUpdateMizanProfileUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(mizanProfileInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateMizanProfileMutationKey = () => ['updateMizanProfile'] as const;
+
+export const getUpdateMizanProfileMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMizanProfile>>, TError,UpdateMizanProfileMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateMizanProfile>>, TError,UpdateMizanProfileMutationVariables, TContext> => {
+
+const mutationKey = getUpdateMizanProfileMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateMizanProfile>>, UpdateMizanProfileMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateMizanProfile(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateMizanProfileMutationResult = NonNullable<Awaited<ReturnType<typeof updateMizanProfile>>>
+    export type UpdateMizanProfileMutationBody = BodyType<MizanProfileInput>
+    export type UpdateMizanProfileMutationError = ErrorType<ApiError>
+    export type UpdateMizanProfileMutationVariables = {data: BodyType<MizanProfileInput>}
+
+    /** @summary Update the authenticated user's profile */
+export const useUpdateMizanProfile = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMizanProfile>>, TError,UpdateMizanProfileMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateMizanProfile>>,
+        TError,
+        UpdateMizanProfileMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateMizanProfileMutationOptions(options), queryClient);
+    }
+
+export const getCreateMizanCommitmentUrl = () => {
+
+
+
+
+  return `/api/mizan/commitments`
+}
+
+/**
+ * @summary Create a monthly commitment
+ */
+export const createMizanCommitment = async (mizanCommitmentInput: MizanCommitmentInput, options?: Parameters<typeof customFetch>[1]): Promise<MizanCommitmentRecord> => {
+
+  return customFetch<MizanCommitmentRecord>(getCreateMizanCommitmentUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(mizanCommitmentInput)
+  }
+);}
+
+
+
+
+
+export const getCreateMizanCommitmentMutationKey = () => ['createMizanCommitment'] as const;
+
+export const getCreateMizanCommitmentMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMizanCommitment>>, TError,CreateMizanCommitmentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createMizanCommitment>>, TError,CreateMizanCommitmentMutationVariables, TContext> => {
+
+const mutationKey = getCreateMizanCommitmentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createMizanCommitment>>, CreateMizanCommitmentMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createMizanCommitment(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateMizanCommitmentMutationResult = NonNullable<Awaited<ReturnType<typeof createMizanCommitment>>>
+    export type CreateMizanCommitmentMutationBody = BodyType<MizanCommitmentInput>
+    export type CreateMizanCommitmentMutationError = ErrorType<ApiError>
+    export type CreateMizanCommitmentMutationVariables = {data: BodyType<MizanCommitmentInput>}
+
+    /** @summary Create a monthly commitment */
+export const useCreateMizanCommitment = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMizanCommitment>>, TError,CreateMizanCommitmentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createMizanCommitment>>,
+        TError,
+        CreateMizanCommitmentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateMizanCommitmentMutationOptions(options), queryClient);
+    }
+
+export const getUpdateMizanCommitmentUrl = (id: string,) => {
+
+
+
+
+  return `/api/mizan/commitments/${id}`
+}
+
+/**
+ * @summary Update one of the authenticated user's commitments
+ */
+export const updateMizanCommitment = async (id: string,
+    mizanCommitmentInput: MizanCommitmentInput, options?: Parameters<typeof customFetch>[1]): Promise<MizanCommitmentRecord> => {
+
+  return customFetch<MizanCommitmentRecord>(getUpdateMizanCommitmentUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(mizanCommitmentInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateMizanCommitmentMutationKey = () => ['updateMizanCommitment'] as const;
+
+export const getUpdateMizanCommitmentMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMizanCommitment>>, TError,UpdateMizanCommitmentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateMizanCommitment>>, TError,UpdateMizanCommitmentMutationVariables, TContext> => {
+
+const mutationKey = getUpdateMizanCommitmentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateMizanCommitment>>, UpdateMizanCommitmentMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateMizanCommitment(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateMizanCommitmentMutationResult = NonNullable<Awaited<ReturnType<typeof updateMizanCommitment>>>
+    export type UpdateMizanCommitmentMutationBody = BodyType<MizanCommitmentInput>
+    export type UpdateMizanCommitmentMutationError = ErrorType<ApiError>
+    export type UpdateMizanCommitmentMutationVariables = {id: string;data: BodyType<MizanCommitmentInput>}
+
+    /** @summary Update one of the authenticated user's commitments */
+export const useUpdateMizanCommitment = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMizanCommitment>>, TError,UpdateMizanCommitmentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateMizanCommitment>>,
+        TError,
+        UpdateMizanCommitmentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateMizanCommitmentMutationOptions(options), queryClient);
+    }
+
+export const getDeleteMizanCommitmentUrl = (id: string,) => {
+
+
+
+
+  return `/api/mizan/commitments/${id}`
+}
+
+/**
+ * @summary Delete one of the authenticated user's commitments
+ */
+export const deleteMizanCommitment = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteMizanCommitmentUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteMizanCommitmentMutationKey = () => ['deleteMizanCommitment'] as const;
+
+export const getDeleteMizanCommitmentMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMizanCommitment>>, TError,DeleteMizanCommitmentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteMizanCommitment>>, TError,DeleteMizanCommitmentMutationVariables, TContext> => {
+
+const mutationKey = getDeleteMizanCommitmentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteMizanCommitment>>, DeleteMizanCommitmentMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteMizanCommitment(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteMizanCommitmentMutationResult = NonNullable<Awaited<ReturnType<typeof deleteMizanCommitment>>>
+
+    export type DeleteMizanCommitmentMutationError = ErrorType<ApiError>
+    export type DeleteMizanCommitmentMutationVariables = {id: string}
+
+    /** @summary Delete one of the authenticated user's commitments */
+export const useDeleteMizanCommitment = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMizanCommitment>>, TError,DeleteMizanCommitmentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteMizanCommitment>>,
+        TError,
+        DeleteMizanCommitmentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteMizanCommitmentMutationOptions(options), queryClient);
+    }
+
+export const getSetMizanCommitmentPaymentUrl = (id: string,) => {
+
+
+
+
+  return `/api/mizan/commitments/${id}/payment`
+}
+
+/**
+ * @summary Mark this month's commitment payment
+ */
+export const setMizanCommitmentPayment = async (id: string,
+    mizanPaymentInput: MizanPaymentInput, options?: Parameters<typeof customFetch>[1]): Promise<MizanPaymentRecord> => {
+
+  return customFetch<MizanPaymentRecord>(getSetMizanCommitmentPaymentUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(mizanPaymentInput)
+  }
+);}
+
+
+
+
+
+export const getSetMizanCommitmentPaymentMutationKey = () => ['setMizanCommitmentPayment'] as const;
+
+export const getSetMizanCommitmentPaymentMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setMizanCommitmentPayment>>, TError,SetMizanCommitmentPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setMizanCommitmentPayment>>, TError,SetMizanCommitmentPaymentMutationVariables, TContext> => {
+
+const mutationKey = getSetMizanCommitmentPaymentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setMizanCommitmentPayment>>, SetMizanCommitmentPaymentMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  setMizanCommitmentPayment(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetMizanCommitmentPaymentMutationResult = NonNullable<Awaited<ReturnType<typeof setMizanCommitmentPayment>>>
+    export type SetMizanCommitmentPaymentMutationBody = BodyType<MizanPaymentInput>
+    export type SetMizanCommitmentPaymentMutationError = ErrorType<ApiError>
+    export type SetMizanCommitmentPaymentMutationVariables = {id: string;data: BodyType<MizanPaymentInput>}
+
+    /** @summary Mark this month's commitment payment */
+export const useSetMizanCommitmentPayment = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setMizanCommitmentPayment>>, TError,SetMizanCommitmentPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setMizanCommitmentPayment>>,
+        TError,
+        SetMizanCommitmentPaymentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetMizanCommitmentPaymentMutationOptions(options), queryClient);
+    }
+
+export const getCreateMizanExpenseUrl = () => {
+
+
+
+
+  return `/api/mizan/expenses`
+}
+
+/**
+ * @summary Record an expense for today
+ */
+export const createMizanExpense = async (mizanExpenseInput: MizanExpenseInput, options?: Parameters<typeof customFetch>[1]): Promise<MizanExpenseRecord> => {
+
+  return customFetch<MizanExpenseRecord>(getCreateMizanExpenseUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(mizanExpenseInput)
+  }
+);}
+
+
+
+
+
+export const getCreateMizanExpenseMutationKey = () => ['createMizanExpense'] as const;
+
+export const getCreateMizanExpenseMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMizanExpense>>, TError,CreateMizanExpenseMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createMizanExpense>>, TError,CreateMizanExpenseMutationVariables, TContext> => {
+
+const mutationKey = getCreateMizanExpenseMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createMizanExpense>>, CreateMizanExpenseMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createMizanExpense(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateMizanExpenseMutationResult = NonNullable<Awaited<ReturnType<typeof createMizanExpense>>>
+    export type CreateMizanExpenseMutationBody = BodyType<MizanExpenseInput>
+    export type CreateMizanExpenseMutationError = ErrorType<ApiError>
+    export type CreateMizanExpenseMutationVariables = {data: BodyType<MizanExpenseInput>}
+
+    /** @summary Record an expense for today */
+export const useCreateMizanExpense = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMizanExpense>>, TError,CreateMizanExpenseMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createMizanExpense>>,
+        TError,
+        CreateMizanExpenseMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateMizanExpenseMutationOptions(options), queryClient);
+    }
+
+export const getSaveMizanJamiyyaUrl = () => {
+
+
+
+
+  return `/api/mizan/jamiyya`
+}
+
+/**
+ * @summary Save the authenticated user's jamiyya summary
+ */
+export const saveMizanJamiyya = async (mizanJamiyyaInput: MizanJamiyyaInput, options?: Parameters<typeof customFetch>[1]): Promise<MizanJamiyyaRecord> => {
+
+  return customFetch<MizanJamiyyaRecord>(getSaveMizanJamiyyaUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(mizanJamiyyaInput)
+  }
+);}
+
+
+
+
+
+export const getSaveMizanJamiyyaMutationKey = () => ['saveMizanJamiyya'] as const;
+
+export const getSaveMizanJamiyyaMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveMizanJamiyya>>, TError,SaveMizanJamiyyaMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveMizanJamiyya>>, TError,SaveMizanJamiyyaMutationVariables, TContext> => {
+
+const mutationKey = getSaveMizanJamiyyaMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveMizanJamiyya>>, SaveMizanJamiyyaMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  saveMizanJamiyya(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveMizanJamiyyaMutationResult = NonNullable<Awaited<ReturnType<typeof saveMizanJamiyya>>>
+    export type SaveMizanJamiyyaMutationBody = BodyType<MizanJamiyyaInput>
+    export type SaveMizanJamiyyaMutationError = ErrorType<ApiError>
+    export type SaveMizanJamiyyaMutationVariables = {data: BodyType<MizanJamiyyaInput>}
+
+    /** @summary Save the authenticated user's jamiyya summary */
+export const useSaveMizanJamiyya = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveMizanJamiyya>>, TError,SaveMizanJamiyyaMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveMizanJamiyya>>,
+        TError,
+        SaveMizanJamiyyaMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveMizanJamiyyaMutationOptions(options), queryClient);
+    }
+
+export const getImportMizanGuestDataUrl = () => {
+
+
+
+
+  return `/api/mizan/import-guest`
+}
+
+/**
+ * @summary Import guest data into the authenticated user's account
+ */
+export const importMizanGuestData = async (mizanGuestImportInput: MizanGuestImportInput, options?: Parameters<typeof customFetch>[1]): Promise<ImportMizanGuestData200> => {
+
+  return customFetch<ImportMizanGuestData200>(getImportMizanGuestDataUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(mizanGuestImportInput)
+  }
+);}
+
+
+
+
+
+export const getImportMizanGuestDataMutationKey = () => ['importMizanGuestData'] as const;
+
+export const getImportMizanGuestDataMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importMizanGuestData>>, TError,ImportMizanGuestDataMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof importMizanGuestData>>, TError,ImportMizanGuestDataMutationVariables, TContext> => {
+
+const mutationKey = getImportMizanGuestDataMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof importMizanGuestData>>, ImportMizanGuestDataMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  importMizanGuestData(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ImportMizanGuestDataMutationResult = NonNullable<Awaited<ReturnType<typeof importMizanGuestData>>>
+    export type ImportMizanGuestDataMutationBody = BodyType<MizanGuestImportInput>
+    export type ImportMizanGuestDataMutationError = ErrorType<ApiError>
+    export type ImportMizanGuestDataMutationVariables = {data: BodyType<MizanGuestImportInput>}
+
+    /** @summary Import guest data into the authenticated user's account */
+export const useImportMizanGuestData = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importMizanGuestData>>, TError,ImportMizanGuestDataMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof importMizanGuestData>>,
+        TError,
+        ImportMizanGuestDataMutationVariables,
+        TContext
+      > => {
+      return useMutation(getImportMizanGuestDataMutationOptions(options), queryClient);
     }
 

@@ -1,0 +1,520 @@
+.mizan-commitments-page {
+  min-height: 100dvh;
+  padding: 30px 18px 58px;
+  background: var(--cream, #f8f5ec);
+  color: var(--olive, #344c39);
+  font-family: 'Tajawal', sans-serif;
+}
+
+.mizan-commitments-page .mizan-shell {
+  width: min(100%, 980px);
+  margin: 0 auto;
+}
+
+.commitments-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 0 0 20px;
+  border-bottom: 1px solid #3d5a401c;
+}
+
+.commitments-brand,
+.commitments-nav,
+.commitments-back,
+.commitments-header-actions,
+.commitments-profile {
+  display: flex;
+  align-items: center;
+}
+
+.commitments-brand {
+  gap: 9px;
+  color: var(--olive, #344c39);
+  font-size: 21px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.commitments-mark {
+  display: grid;
+  place-items: center;
+  width: 35px;
+  height: 35px;
+  border-radius: 12px;
+  background: var(--olive, #344c39);
+  color: #fffdf7;
+}
+
+.commitments-nav {
+  justify-content: center;
+  gap: 8px;
+  padding: 5px;
+  border: 1px solid #3d5a4018;
+  border-radius: 999px;
+  background: #fffdf780;
+}
+
+.commitments-nav a,
+.commitments-back {
+  color: #637365;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.commitments-nav a {
+  padding: 8px 14px;
+  border-radius: 999px;
+}
+
+.commitments-nav a[aria-current='page'] {
+  background: #e6edde;
+  color: var(--olive, #344c39);
+}
+
+.commitments-back {
+  gap: 4px;
+}
+
+.commitments-header-actions {
+  gap: 12px;
+}
+
+.commitments-profile {
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #3d5a401a;
+  border-radius: 999px;
+  background: #fffdf7a6;
+  color: #526954;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.commitments-profile:hover {
+  background: #e6edde;
+}
+
+.commitments-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin: 34px 0 23px;
+}
+
+.commitments-intro h1 {
+  margin: 3px 0 6px;
+  font-size: clamp(27px, 4vw, 36px);
+  line-height: 1.2;
+}
+
+.commitments-intro p {
+  margin: 0;
+  color: #6e7d6c;
+  font-size: 15px;
+}
+
+.commitments-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 17px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--olive, #344c39);
+  color: #fffdf7;
+  font: 700 14px 'Tajawal', sans-serif;
+  cursor: pointer;
+  transition: background 150ms ease, transform 150ms ease;
+}
+
+.commitments-add:hover {
+  background: #49634e;
+  transform: translateY(-1px);
+}
+
+.commitments-total-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px 18px;
+  padding: 20px 22px;
+  border: 1px solid #6f8e6b2b;
+  border-radius: 20px;
+  background: linear-gradient(112deg, #e8eedf 0%, #f4f0e2 100%);
+}
+
+.commitments-total-card > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #667664;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.commitments-total-card > span svg {
+  color: #708b6f;
+}
+
+.commitments-total-card strong {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  color: var(--olive, #344c39);
+  font-size: 30px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.commitments-total-card strong small {
+  margin-right: 4px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.commitments-total-card p {
+  margin: 0;
+  color: #7b8778;
+  font-size: 12px;
+}
+
+.commitments-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 26px 0 14px;
+}
+
+.commitments-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.commitments-filters button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid #3d5a401d;
+  border-radius: 999px;
+  background: #fffdf780;
+  color: #738071;
+  font: 700 13px 'Tajawal', sans-serif;
+  cursor: pointer;
+}
+
+.commitments-filters button.active {
+  border-color: var(--olive, #344c39);
+  background: var(--olive, #344c39);
+  color: #fffdf7;
+}
+
+.commitments-count {
+  color: #829080;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.commitments-list {
+  display: grid;
+  gap: 12px;
+}
+
+.commitment-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 18px 24px;
+  padding: 19px 21px 15px;
+  border: 1px solid #3d5a401c;
+  border-radius: 19px;
+  background: #fffdf7c7;
+  box-shadow: 0 5px 18px #30433108;
+}
+
+.commitment-card-main h2 {
+  margin: 6px 0 10px;
+  color: #354d3a;
+  font-size: 19px;
+}
+
+.commitment-type {
+  display: inline-flex;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #edf1e6;
+  color: #76856f;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.commitment-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px 15px;
+  color: #859081;
+  font-size: 12px;
+}
+
+.commitment-details span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.commitment-card-end {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+  text-align: left;
+}
+
+.commitment-amount {
+  color: var(--olive, #344c39);
+  font-size: 21px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.commitment-amount small {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.commitment-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #f0eee4;
+  color: #778274;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.commitment-status.is-paid {
+  background: #e6f0e3;
+  color: #547254;
+}
+
+.commitment-status.is-soon {
+  background: #f8edda;
+  color: #9a7848;
+}
+
+.commitment-due-date {
+  color: #929c90;
+  font-size: 11px;
+}
+
+.commitment-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 13px;
+  border-top: 1px solid #3d5a4013;
+  grid-column: 1 / -1;
+}
+
+.commitment-card-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1px solid #3d5a401c;
+  border-radius: 10px;
+  background: transparent;
+  color: #687968;
+  font: 700 12px 'Tajawal', sans-serif;
+  cursor: pointer;
+}
+
+.commitment-card-actions button:hover:not(:disabled) {
+  background: #eff2e9;
+}
+
+.commitment-card-actions button.danger {
+  color: #9a6660;
+}
+
+.commitment-card-actions button.mark-paid {
+  margin-right: auto;
+  border-color: #6f8e6b3b;
+  background: #edf2e8;
+  color: #587258;
+}
+
+.commitment-card-actions button.mark-paid.done,
+.commitment-card-actions button:disabled {
+  cursor: default;
+  opacity: .72;
+}
+
+.commitment-sample {
+  color: #9a967e;
+  font-size: 12px;
+}
+
+.commitments-empty,
+.commitments-loading {
+  display: grid;
+  justify-items: center;
+  padding: 54px 20px;
+  border: 1px dashed #82927c55;
+  border-radius: 20px;
+  background: #fffdf766;
+  color: #748271;
+  text-align: center;
+}
+
+.commitments-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  margin-bottom: 12px;
+  border-radius: 18px;
+  background: #e9eee2;
+  color: #779078;
+}
+
+.commitments-empty h2 {
+  margin: 0 0 5px;
+  color: #3d5742;
+  font-size: 19px;
+}
+
+.commitments-empty p {
+  max-width: 380px;
+  margin: 0 0 19px;
+  color: #849081;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+@media (max-width: 640px) {
+  .mizan-commitments-page {
+    padding: 17px 13px 35px;
+  }
+
+  .commitments-header {
+    gap: 8px;
+    padding-bottom: 14px;
+  }
+
+  .commitments-brand {
+    font-size: 18px;
+  }
+
+  .commitments-mark {
+    width: 31px;
+    height: 31px;
+  }
+
+  .commitments-nav {
+    gap: 0;
+    padding: 3px;
+  }
+
+  .commitments-nav a {
+    padding: 7px 9px;
+    font-size: 11px;
+  }
+
+  .commitments-back {
+    display: none;
+  }
+
+  .commitments-header-actions {
+    gap: 0;
+  }
+
+  .commitments-profile {
+    min-height: 32px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+
+  .commitments-intro {
+    align-items: flex-start;
+    margin: 25px 0 17px;
+  }
+
+  .commitments-intro p {
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .commitments-intro .commitments-add {
+    min-height: 40px;
+    padding: 0 11px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .commitments-total-card {
+    padding: 16px;
+  }
+
+  .commitments-total-card strong {
+    font-size: 25px;
+  }
+
+  .commitments-total-card p {
+    max-width: 235px;
+    line-height: 1.5;
+  }
+
+  .commitments-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+    margin-top: 21px;
+  }
+
+  .commitments-filters {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 3px;
+  }
+
+  .commitments-filters button {
+    flex: 0 0 auto;
+    padding: 0 12px;
+  }
+
+  .commitment-card {
+    grid-template-columns: 1fr auto;
+    gap: 14px 8px;
+    padding: 16px 14px 12px;
+  }
+
+  .commitment-card-main h2 {
+    font-size: 17px;
+  }
+
+  .commitment-amount {
+    font-size: 17px;
+  }
+
+  .commitment-card-actions {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .commitment-card-actions button {
+    min-height: 32px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+}

@@ -53,6 +53,8 @@ export type MizanHomeProps = {
   onUpdateProfile?: (payload: ProfileUpdate) => Promise<boolean>;
   profileSaving?: boolean;
   onAddCommitment: (commitment: Omit<Commitment, 'id'>) => Promise<boolean> | void;
+  onUpdateCommitment?: (id: string, commitment: Omit<Commitment, 'id'>) => Promise<boolean>;
+  onDeleteCommitment?: (commitment: Commitment) => Promise<boolean>;
   onAddExpense: (expense: Omit<Expense, 'id'>) => Promise<boolean> | void;
   onToggleCommitmentPaid?: (commitment: Commitment) => Promise<boolean> | void;
   onSaveJamiyyaSummary: (summary: Jamiyya) => void;
@@ -69,6 +71,12 @@ function timeGreeting() {
   return hour >= 4 && hour < 12 ? 'صباح الخير' : 'مساء الخير';
 }
 const money = (n: number) => new Intl.NumberFormat('ar-KW', { maximumFractionDigits: 2 }).format(n);
+const expenseCategoryLabels: Record<string, string> = {
+  food: 'أكل',
+  transport: 'مواصلات',
+  shopping: 'تسوق',
+  other: 'أخرى',
+};
 const dateText = (date: string) => date ? new Intl.DateTimeFormat('ar-KW', { day: 'numeric', month: 'short' }).format(new Date(`${date}T00:00:00`)) : '—';
 const addDays = (days: number) => {
   const date = new Date();
@@ -83,14 +91,23 @@ const accountSchema = z.object({
   salaryDay: z.coerce.number().int('أدخل رقماً صحيحاً').min(1, 'اليوم يجب أن يكون بين ١ و ٣١').max(31, 'اليوم يجب أن يكون بين ١ و ٣١'),
 });
 const commitmentSchema = z.object({
-  name: z.string().min(2, 'اكتبي اسم الالتزام'), amount: z.coerce.number().positive('أدخلي مبلغاً صحيحاً'),
-  dueDate: z.string().min(1, 'اختاري موعد الدفع'), kind: z.enum(['subscription', 'jamiyya', 'installment']),
-  frequency: z.enum(['monthly', 'one-time']),
+  name: z.string().trim().min(1, 'اكتبي اسم الالتزام'),
+  amount: z.coerce.number().positive('أدخلي مبلغاً أكبر من صفر'),
+  paymentDay: z.coerce.number().int('أدخلي يوماً صحيحاً').min(1, 'يوم الدفع بين ١ و٢٨').max(28, 'يوم الدفع بين ١ و٢٨'),
+  kind: z.enum(['subscription', 'jamiyya', 'installment']),
+  remainingInstallments: z.preprocess(
+    (value) => value === '' || value == null ? null : Number(value),
+    z.number().int().min(1, 'أدخلي شهراً واحداً على الأقل').max(360, 'عدد الأشهر كبير جداً').nullable(),
+  ),
+}).superRefine((values, context) => {
+  if (values.kind === 'installment' && values.remainingInstallments == null) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ['remainingInstallments'], message: 'أدخلي عدد الأشهر المتبقية للقسط' });
+  }
 });
 const expenseSchema = z.object({
-  name: z.string().min(2, 'اكتبي وصف المصروف'), amount: z.coerce.number().positive('أدخلي مبلغاً صحيحاً'),
-  spentAt: z.string().min(1, 'اختاري تاريخ المصروف'), category: z.string().optional(),
-  commitmentId: z.string().optional(),
+  amount: z.coerce.number().positive('أدخلي مبلغاً أكبر من صفر'),
+  category: z.enum(['food', 'transport', 'shopping', 'other']),
+  note: z.string().trim().max(200, 'الملاحظة طويلة جداً').optional(),
 });
 const jamiyyaSchema = z.object({
   title: z.string().min(2, 'اكتبي اسم الجمعية'), phaseLabel: z.string().min(2, 'اكتبي المرحلة'),
@@ -149,13 +166,13 @@ export function MizanHome(props: MizanHomeProps) {
   const assistantMutation = useSendMizanAssistantMessage();
   const [details, setDetails] = useState<'commitments' | 'expenses' | null>(null);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
+  const [formSaving, setFormSaving] = useState(false);
   const [, setLocation] = useLocation();
   const monthKey = today.slice(0, 7);
   const monthlyCommitments = useMemo(() => commitments.filter((item) =>
     item.frequency === 'monthly' || item.dueDate.slice(0, 7) === monthKey), [commitments, monthKey]);
   const currentMonthExpenses = useMemo(() => expenses.filter((item) =>
     item.spentAt.slice(0, 7) === monthKey), [expenses, monthKey]);
-  const commitmentsTotal = useMemo(() => monthlyCommitments.reduce((sum, item) => sum + item.amount, 0), [monthlyCommitments]);
   const expensesTotal = useMemo(() => currentMonthExpenses.reduce((sum, item) => sum + item.amount, 0), [currentMonthExpenses]);
   const linkedPaidAmount = useMemo(() => monthlyCommitments.reduce((sum, commitment) => {
     const linkedExpenses = currentMonthExpenses
@@ -166,7 +183,11 @@ export function MizanHome(props: MizanHomeProps) {
       .reduce((expenseSum, expense) => expenseSum + expense.amount, 0);
     return sum + Math.min(commitment.amount, linkedExpenses);
   }, 0), [currentMonthExpenses, mode, monthlyCommitments]);
-  const remaining = (profile?.salary ?? 0) - commitmentsTotal - expensesTotal + linkedPaidAmount;
+  const commitmentsTotal = useMemo(
+    () => Math.max(0, monthlyCommitments.reduce((sum, item) => sum + item.amount, 0) - linkedPaidAmount),
+    [linkedPaidAmount, monthlyCommitments],
+  );
+  const remaining = (profile?.salary ?? 0) - commitmentsTotal - expensesTotal;
   const previousMonthExpenses = suppliedPreviousMonthExpenses ?? (mode === 'guest' ? 210 : 0);
   const changePercent = previousMonthExpenses ? Math.round(((previousMonthExpenses - expensesTotal) / previousMonthExpenses) * 100) : 0;
   const dateMonth = new Intl.DateTimeFormat('ar-KW', { month: 'long', year: 'numeric' }).format(new Date());
@@ -181,7 +202,7 @@ export function MizanHome(props: MizanHomeProps) {
     remaining: hasSalary ? remaining : null,
     commitmentsTotal,
     expensesTotal,
-    linkedPaidAmount,
+    linkedPaidAmount: 0,
     expensesCount: currentMonthExpenses.length,
     upcomingCommitments: sortedPayments.map(({ name, amount, dueDate, kind, frequency }) => ({
       name,
@@ -213,8 +234,9 @@ export function MizanHome(props: MizanHomeProps) {
       salaryDay: profile?.salaryDay ?? 25,
     },
   });
-  const commitmentForm = useForm<z.infer<typeof commitmentSchema>>({ resolver: zod4Resolver(commitmentSchema), defaultValues: { name: '', amount: 0, dueDate: today, kind: 'subscription', frequency: 'monthly' } });
-  const expenseForm = useForm<z.infer<typeof expenseSchema>>({ resolver: zod4Resolver(expenseSchema), defaultValues: { name: '', amount: 0, spentAt: today, category: '', commitmentId: 'none' } });
+  const commitmentForm = useForm<z.infer<typeof commitmentSchema>>({ resolver: zod4Resolver(commitmentSchema), defaultValues: { name: '', amount: 0, paymentDay: Math.min(Number(today.slice(-2)), 28), kind: 'subscription', remainingInstallments: null } });
+  const expenseForm = useForm<z.infer<typeof expenseSchema>>({ resolver: zod4Resolver(expenseSchema), defaultValues: { amount: 0, category: 'food', note: '' } });
+  const commitmentKind = commitmentForm.watch('kind');
   const jamiyyaForm = useForm<z.infer<typeof jamiyyaSchema>>({ resolver: zod4Resolver(jamiyyaSchema), defaultValues: {
     title: jamiyya?.title ?? '', phaseLabel: jamiyya?.phaseLabel ?? '', turnNumber: jamiyya?.turnNumber ?? 1,
     payoutAmount: jamiyya?.payoutAmount ?? 0, contributionAmount: jamiyya?.contributionAmount ?? 0,
@@ -327,8 +349,9 @@ export function MizanHome(props: MizanHomeProps) {
   const closeModal = () => {
     setModal(null);
     salaryForm.reset({ amount: profile?.salary ?? 0 });
-    commitmentForm.reset({ name: '', amount: 0, dueDate: today, kind: 'subscription', frequency: 'monthly' });
-    expenseForm.reset({ name: '', amount: 0, spentAt: today, category: '', commitmentId: 'none' });
+    commitmentForm.reset({ name: '', amount: 0, paymentDay: Math.min(Number(today.slice(-2)), 28), kind: 'subscription', remainingInstallments: null });
+    expenseForm.reset({ amount: 0, category: 'food', note: '' });
+    setFormSaving(false);
   };
   const openAccountModal = () => {
     setShowAccountMenu(false);
@@ -368,9 +391,8 @@ export function MizanHome(props: MizanHomeProps) {
         </header>
         <nav className="mizan-nav-capsule" aria-label="التنقل الرئيسي">
           <a href="#greeting-title" aria-current="page" data-testid="link-home">الرئيسية</a>
-          <a href="#mizan-overview-title" data-testid="link-commitments">التزاماتي</a>
+          <Link href="/commitments" data-testid="link-commitments">التزاماتي</Link>
           <a href="#mizan-upcoming-title" data-testid="link-payments">الدفعات</a>
-          {mode === 'authenticated' && <Link href="/account" data-testid="link-account">حسابي</Link>}
         </nav>
       </div>
       <section className="mizan-greeting" aria-labelledby="greeting-title">
@@ -513,18 +535,52 @@ export function MizanHome(props: MizanHomeProps) {
       <section className="mizan-dialog" role="dialog" aria-modal="true" aria-labelledby="mizan-dialog-title" onClick={(event) => event.stopPropagation()} data-testid={`dialog-${modal}`}>
         <button type="button" className="mizan-dialog-x" onClick={closeModal} aria-label="إغلاق" data-testid="button-close-dialog"><X /></button>
         {modal === 'salary' && <><h2 id="mizan-dialog-title">راتبك الشهري</h2><p>اختياري — يساعدك على فهم المتبقي بعد الالتزامات والمصاريف.</p><Form {...salaryForm}><form onSubmit={salaryForm.handleSubmit((values) => { onSaveSalary(values.amount); closeModal(); })} className="mizan-form"><FormField control={salaryForm.control} name="amount" render={({ field }) => <FormItem><FormLabel>الراتب بالدينار الكويتي</FormLabel><FormControl><Input {...field} type="number" min="0" step="0.01" inputMode="decimal" data-testid="input-salary" /></FormControl><FormMessage /></FormItem>} /><FormActions close={closeModal} /></form></Form></>}
-        {modal === 'commitment' && <><h2 id="mizan-dialog-title">إضافة التزام</h2><p>أضيفي الاشتراكات والأقساط ومواعيدها.</p><Form {...commitmentForm}><form onSubmit={commitmentForm.handleSubmit((values) => { onAddCommitment({ ...values, isSample: false }); closeModal(); })} className="mizan-form">
+        {modal === 'commitment' && <><h2 id="mizan-dialog-title">إضافة التزام</h2><p>أضيفي اشتراكاً أو جمعية أو قسطاً شهرياً.</p><Form {...commitmentForm}><form onSubmit={commitmentForm.handleSubmit(async (values) => {
+          setFormSaving(true);
+          const dueDate = `${today.slice(0, 7)}-${String(values.paymentDay).padStart(2, '0')}`;
+          try {
+            const saved = await onAddCommitment({
+              name: values.name.trim(),
+              amount: values.amount,
+              dueDate,
+              kind: values.kind,
+              frequency: 'monthly',
+              remainingInstallments: values.kind === 'installment' ? values.remainingInstallments : null,
+              category: null,
+              isPaid: false,
+              isSample: false,
+            });
+            if (saved !== false) closeModal();
+          } finally {
+            setFormSaving(false);
+          }
+        })} className="mizan-form">
           <FormField control={commitmentForm.control} name="name" render={({ field }) => <FormItem><FormLabel>اسم الالتزام</FormLabel><FormControl><Input {...field} placeholder="مثال: اشتراك النادي" data-testid="input-commitment-name" /></FormControl><FormMessage /></FormItem>} />
-          <div className="mizan-form-row"><FormField control={commitmentForm.control} name="amount" render={({ field }) => <FormItem><FormLabel>المبلغ · د.ك</FormLabel><FormControl><Input {...field} type="number" min="0" step="0.01" data-testid="input-commitment-amount" /></FormControl><FormMessage /></FormItem>} /><FormField control={commitmentForm.control} name="dueDate" render={({ field }) => <FormItem><FormLabel>موعد الدفع</FormLabel><FormControl><Input {...field} type="date" data-testid="input-commitment-date" /></FormControl><FormMessage /></FormItem>} /></div>
-          <div className="mizan-form-row"><FormField control={commitmentForm.control} name="kind" render={({ field }) => <FormItem><FormLabel>النوع</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger data-testid="select-commitment-kind"><SelectValue /></SelectTrigger></FormControl><SelectContent><SelectItem value="subscription">اشتراك</SelectItem><SelectItem value="jamiyya">جمعية</SelectItem><SelectItem value="installment">قسط</SelectItem></SelectContent></Select><FormMessage /></FormItem>} /><FormField control={commitmentForm.control} name="frequency" render={({ field }) => <FormItem><FormLabel>التكرار</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger data-testid="select-commitment-frequency"><SelectValue /></SelectTrigger></FormControl><SelectContent><SelectItem value="monthly">شهري</SelectItem><SelectItem value="one-time">مرة واحدة</SelectItem></SelectContent></Select><FormMessage /></FormItem>} /></div>
-          <FormActions close={closeModal} submit="حفظ الالتزام" />
+          <div className="mizan-form-row"><FormField control={commitmentForm.control} name="amount" render={({ field }) => <FormItem><FormLabel>المبلغ الشهري · د.ك</FormLabel><FormControl><Input {...field} type="number" min="0.01" step="0.01" inputMode="decimal" data-testid="input-commitment-amount" /></FormControl><FormMessage /></FormItem>} /><FormField control={commitmentForm.control} name="paymentDay" render={({ field }) => <FormItem><FormLabel>يوم الدفع · من ١ إلى ٢٨</FormLabel><FormControl><Input {...field} type="number" min="1" max="28" step="1" inputMode="numeric" data-testid="input-commitment-day" /></FormControl><FormMessage /></FormItem>} /></div>
+          <FormField control={commitmentForm.control} name="kind" render={({ field }) => <FormItem><FormLabel>نوع الالتزام</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger data-testid="select-commitment-kind"><SelectValue /></SelectTrigger></FormControl><SelectContent><SelectItem value="subscription">اشتراك</SelectItem><SelectItem value="jamiyya">جمعية</SelectItem><SelectItem value="installment">قسط</SelectItem></SelectContent></Select><FormMessage /></FormItem>} />
+          {commitmentKind === 'installment' && <FormField control={commitmentForm.control} name="remainingInstallments" render={({ field }) => <FormItem><FormLabel>الأشهر المتبقية</FormLabel><FormControl><Input {...field} value={field.value ?? ''} type="number" min="1" max="360" step="1" inputMode="numeric" data-testid="input-commitment-remaining-months" /></FormControl><FormMessage /></FormItem>} />}
+          <FormActions close={closeModal} submit={formSaving ? 'جارٍ الحفظ...' : 'حفظ الالتزام'} disabled={formSaving} />
         </form></Form></>}
-        {modal === 'expense' && <><h2 id="mizan-dialog-title">تسجيل مصروف</h2><p>سجّلي مصاريفك اليومية لتبقى الصورة واضحة.</p><Form {...expenseForm}><form onSubmit={expenseForm.handleSubmit((values) => { onAddExpense({ ...values, category: values.category || null, commitmentId: values.commitmentId && values.commitmentId !== 'none' ? values.commitmentId : null, isSample: false }); closeModal(); })} className="mizan-form">
-          <FormField control={expenseForm.control} name="name" render={({ field }) => <FormItem><FormLabel>وصف المصروف</FormLabel><FormControl><Input {...field} placeholder="مثال: غداء العمل" data-testid="input-expense-name" /></FormControl><FormMessage /></FormItem>} />
-          <div className="mizan-form-row"><FormField control={expenseForm.control} name="amount" render={({ field }) => <FormItem><FormLabel>المبلغ · د.ك</FormLabel><FormControl><Input {...field} type="number" min="0" step="0.01" data-testid="input-expense-amount" /></FormControl><FormMessage /></FormItem>} /><FormField control={expenseForm.control} name="spentAt" render={({ field }) => <FormItem><FormLabel>التاريخ</FormLabel><FormControl><Input {...field} type="date" data-testid="input-expense-date" /></FormControl><FormMessage /></FormItem>} /></div>
-           <FormField control={expenseForm.control} name="category" render={({ field }) => <FormItem><FormLabel>التصنيف <span className="mizan-optional">(اختياري)</span></FormLabel><FormControl><Input {...field} placeholder="طعام، مواصلات..." data-testid="input-expense-category" /></FormControl><FormMessage /></FormItem>} />
-            <FormField control={expenseForm.control} name="commitmentId" render={({ field }) => <FormItem><FormLabel>الالتزام المرتبط <span className="mizan-optional">(اختياري، لتجنب تكرار المبلغ)</span></FormLabel><Select onValueChange={field.onChange} value={field.value || 'none'}><FormControl><SelectTrigger data-testid="select-expense-commitment"><SelectValue placeholder="لا يوجد" /></SelectTrigger></FormControl><SelectContent><SelectItem value="none">لا يوجد</SelectItem>{monthlyCommitments.filter((item) => !item.isSample).map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem>} />
-           <FormActions close={closeModal} submit="حفظ المصروف" />
+        {modal === 'expense' && <><h2 id="mizan-dialog-title">تسجيل مصروف</h2><p>سجّلي مصروف اليوم لتبقى الصورة واضحة.</p><Form {...expenseForm}><form onSubmit={expenseForm.handleSubmit(async (values) => {
+          setFormSaving(true);
+          try {
+            const saved = await onAddExpense({
+              name: values.note?.trim() || `مصروف ${expenseCategoryLabels[values.category]}`,
+              amount: values.amount,
+              spentAt: today,
+              category: values.category,
+              commitmentId: null,
+              isSample: false,
+            });
+            if (saved !== false) closeModal();
+          } finally {
+            setFormSaving(false);
+          }
+        })} className="mizan-form">
+          <FormField control={expenseForm.control} name="amount" render={({ field }) => <FormItem><FormLabel>المبلغ · د.ك</FormLabel><FormControl><Input {...field} type="number" min="0.01" step="0.01" inputMode="decimal" data-testid="input-expense-amount" /></FormControl><FormMessage /></FormItem>} />
+          <FormField control={expenseForm.control} name="category" render={({ field }) => <FormItem><FormLabel>الفئة</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger data-testid="select-expense-category"><SelectValue /></SelectTrigger></FormControl><SelectContent><SelectItem value="food">أكل</SelectItem><SelectItem value="transport">مواصلات</SelectItem><SelectItem value="shopping">تسوق</SelectItem><SelectItem value="other">أخرى</SelectItem></SelectContent></Select><FormMessage /></FormItem>} />
+          <FormField control={expenseForm.control} name="note" render={({ field }) => <FormItem><FormLabel>ملاحظة <span className="mizan-optional">(اختيارية)</span></FormLabel><FormControl><Input {...field} placeholder="مثال: غداء العمل" data-testid="input-expense-note" /></FormControl><FormMessage /></FormItem>} />
+          <FormActions close={closeModal} submit={formSaving ? 'جارٍ الحفظ...' : 'حفظ المصروف'} disabled={formSaving} />
         </form></Form></>}
         {modal === 'jamiyya' && <><h2 id="mizan-dialog-title">{jamiyya ? 'تعديل ملخص الجمعية' : 'ملخص الجمعية'}</h2><p>أضيفي الأرقام الأساسية لمتابعة دورك ومساهماتك.</p><Form {...jamiyyaForm}><form onSubmit={jamiyyaForm.handleSubmit((values) => { onSaveJamiyyaSummary(values); closeModal(); })} className="mizan-form">
           <FormField control={jamiyyaForm.control} name="title" render={({ field }) => <FormItem><FormLabel>اسم الجمعية</FormLabel><FormControl><Input {...field} data-testid="input-jamiyya-title" /></FormControl><FormMessage /></FormItem>} />
@@ -564,6 +620,6 @@ export function MizanHome(props: MizanHomeProps) {
   </main>;
 }
 
-function FormActions({ close, submit = 'حفظ' }: { close: () => void; submit?: string }) {
-  return <div className="mizan-dialog-actions"><button type="button" className="mizan-cancel" onClick={close} data-testid="button-cancel-form">إلغاء</button><Button type="submit" className="mizan-check" data-testid="button-submit-form"><Check size={16} /> {submit}</Button></div>;
+function FormActions({ close, submit = 'حفظ', disabled = false }: { close: () => void; submit?: string; disabled?: boolean }) {
+  return <div className="mizan-dialog-actions"><button type="button" className="mizan-cancel" onClick={close} disabled={disabled} data-testid="button-cancel-form">إلغاء</button><Button type="submit" className="mizan-check" disabled={disabled} data-testid="button-submit-form"><Check size={16} /> {submit}</Button></div>;
 }
