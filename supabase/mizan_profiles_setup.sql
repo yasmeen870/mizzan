@@ -712,13 +712,17 @@ create table if not exists public.mizan_jamiyyah (
   turn_number integer not null check (turn_number > 0),
   payout_amount numeric(12, 3) not null check (payout_amount >= 0),
   contribution_amount numeric(12, 3) not null check (contribution_amount >= 0),
+  starts_on date not null default (pg_catalog.date_trunc('month', current_date)::date),
   next_payment_date date not null,
   completed_payments integer not null default 0 check (completed_payments >= 0),
   total_payments integer not null check (total_payments > 0),
+  member_names text[] not null default '{}'::text[],
   created_at timestamptz not null default pg_catalog.now(),
   updated_at timestamptz not null default pg_catalog.now(),
   constraint mizan_jamiyyah_progress_valid
-    check (completed_payments <= total_payments and turn_number <= total_payments)
+    check (completed_payments <= total_payments and turn_number <= total_payments),
+  constraint mizan_jamiyyah_member_names_limit
+    check (pg_catalog.cardinality(member_names) <= 100)
 );
 
 -- Maintain updated_at on editable records.

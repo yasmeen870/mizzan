@@ -127,6 +127,11 @@ export const SendMizanAssistantMessageResponse = zod.object({
 /**
  * @summary Load the authenticated user's Mizan data
  */
+export const getMizanDataResponseJamiyyaOneMemberNamesItemMin = 1;
+export const getMizanDataResponseJamiyyaOneMemberNamesItemMax = 80;
+
+
+
 export const GetMizanDataResponse = zod.object({
   "profile": zod.object({
   "username": zod.string(),
@@ -170,9 +175,11 @@ export const GetMizanDataResponse = zod.object({
   "turnNumber": zod.int(),
   "payoutAmount": zod.number(),
   "contributionAmount": zod.number(),
+  "startsOn": zod.coerce.date(),
   "nextPaymentDate": zod.coerce.date(),
   "completedPayments": zod.int(),
-  "totalPayments": zod.int()
+  "totalPayments": zod.int(),
+  "memberNames": zod.array(zod.string().min(getMizanDataResponseJamiyyaOneMemberNamesItemMin).max(getMizanDataResponseJamiyyaOneMemberNamesItemMax))
 }),zod.null()]),
   "previousMonthExpenses": zod.number()
 })
@@ -362,13 +369,18 @@ export const saveMizanJamiyyaBodyPhaseLabelMax = 80;
 
 export const saveMizanJamiyyaBodyTurnNumberMin = 1;
 
-export const saveMizanJamiyyaBodyPayoutAmountExclusiveMin = 0;
+export const saveMizanJamiyyaBodyPayoutAmountMin = 0;
 
-export const saveMizanJamiyyaBodyContributionAmountExclusiveMin = 0;
+export const saveMizanJamiyyaBodyContributionAmountMin = 0;
 
 export const saveMizanJamiyyaBodyCompletedPaymentsMin = 0;
 
 export const saveMizanJamiyyaBodyTotalPaymentsMin = 1;
+
+export const saveMizanJamiyyaBodyMemberNamesItemMin = 1;
+export const saveMizanJamiyyaBodyMemberNamesItemMax = 80;
+
+export const saveMizanJamiyyaBodyMemberNamesMax = 100;
 
 
 
@@ -376,12 +388,19 @@ export const SaveMizanJamiyyaBody = zod.object({
   "title": zod.string().min(saveMizanJamiyyaBodyTitleMin).max(saveMizanJamiyyaBodyTitleMax),
   "phaseLabel": zod.string().min(saveMizanJamiyyaBodyPhaseLabelMin).max(saveMizanJamiyyaBodyPhaseLabelMax),
   "turnNumber": zod.int().min(saveMizanJamiyyaBodyTurnNumberMin),
-  "payoutAmount": zod.number().gt(saveMizanJamiyyaBodyPayoutAmountExclusiveMin),
-  "contributionAmount": zod.number().gt(saveMizanJamiyyaBodyContributionAmountExclusiveMin),
+  "payoutAmount": zod.number().min(saveMizanJamiyyaBodyPayoutAmountMin),
+  "contributionAmount": zod.number().min(saveMizanJamiyyaBodyContributionAmountMin),
+  "startsOn": zod.coerce.date().optional(),
   "nextPaymentDate": zod.coerce.date(),
   "completedPayments": zod.int().min(saveMizanJamiyyaBodyCompletedPaymentsMin),
-  "totalPayments": zod.int().min(saveMizanJamiyyaBodyTotalPaymentsMin)
+  "totalPayments": zod.int().min(saveMizanJamiyyaBodyTotalPaymentsMin),
+  "memberNames": zod.array(zod.string().min(saveMizanJamiyyaBodyMemberNamesItemMin).max(saveMizanJamiyyaBodyMemberNamesItemMax)).max(saveMizanJamiyyaBodyMemberNamesMax).optional()
 })
+
+export const saveMizanJamiyyaResponseMemberNamesItemMin = 1;
+export const saveMizanJamiyyaResponseMemberNamesItemMax = 80;
+
+
 
 export const SaveMizanJamiyyaResponse = zod.object({
   "title": zod.string(),
@@ -389,234 +408,11 @@ export const SaveMizanJamiyyaResponse = zod.object({
   "turnNumber": zod.int(),
   "payoutAmount": zod.number(),
   "contributionAmount": zod.number(),
+  "startsOn": zod.coerce.date(),
   "nextPaymentDate": zod.coerce.date(),
   "completedPayments": zod.int(),
-  "totalPayments": zod.int()
-})
-
-
-/**
- * @summary List jamiyyas visible to the authenticated user
- */
-export const getMizanJamiyyasResponseTurnNumberMin = 1;
-
-export const getMizanJamiyyasResponseCompletedPaymentsMin = 0;
-
-export const getMizanJamiyyasResponseTotalPaymentsMin = 1;
-
-
-
-export const GetMizanJamiyyasResponseItem = zod.object({
-  "id": zod.uuid(),
-  "title": zod.string(),
-  "monthlyContribution": zod.number(),
-  "startsOn": zod.coerce.date(),
-  "ownerName": zod.string(),
-  "memberCount": zod.int(),
-  "turnNumber": zod.int().min(getMizanJamiyyasResponseTurnNumberMin),
-  "stage": zod.enum(['ongoing', 'completed', 'paused']),
-  "payoutAmount": zod.number(),
-  "nextPaymentDate": zod.coerce.date(),
-  "completedPayments": zod.int().min(getMizanJamiyyasResponseCompletedPaymentsMin),
-  "totalPayments": zod.int().min(getMizanJamiyyasResponseTotalPaymentsMin),
-  "canManage": zod.boolean()
-})
-export const GetMizanJamiyyasResponse = zod.array(GetMizanJamiyyasResponseItem)
-
-
-/**
- * @summary Create a multi-member jamiyya
- */
-export const createMizanJamiyyaGroupBodyTitleMin = 2;
-export const createMizanJamiyyaGroupBodyTitleMax = 80;
-
-export const createMizanJamiyyaGroupBodyMonthlyContributionExclusiveMin = 0;
-export const createMizanJamiyyaGroupBodyMonthlyContributionMax = 1000000;
-
-export const createMizanJamiyyaGroupBodyTurnNumberMin = 1;
-export const createMizanJamiyyaGroupBodyTurnNumberMax = 600;
-
-export const createMizanJamiyyaGroupBodyPayoutAmountMin = 0;
-export const createMizanJamiyyaGroupBodyPayoutAmountMax = 1000000;
-
-export const createMizanJamiyyaGroupBodyCompletedPaymentsMin = 0;
-export const createMizanJamiyyaGroupBodyCompletedPaymentsMax = 600;
-
-export const createMizanJamiyyaGroupBodyTotalPaymentsMin = 1;
-export const createMizanJamiyyaGroupBodyTotalPaymentsMax = 600;
-
-
-
-export const CreateMizanJamiyyaGroupBody = zod.object({
-  "title": zod.string().min(createMizanJamiyyaGroupBodyTitleMin).max(createMizanJamiyyaGroupBodyTitleMax),
-  "monthlyContribution": zod.number().gt(createMizanJamiyyaGroupBodyMonthlyContributionExclusiveMin).max(createMizanJamiyyaGroupBodyMonthlyContributionMax),
-  "startsOn": zod.coerce.date(),
-  "turnNumber": zod.int().min(createMizanJamiyyaGroupBodyTurnNumberMin).max(createMizanJamiyyaGroupBodyTurnNumberMax),
-  "stage": zod.enum(['ongoing', 'completed', 'paused']),
-  "payoutAmount": zod.number().min(createMizanJamiyyaGroupBodyPayoutAmountMin).max(createMizanJamiyyaGroupBodyPayoutAmountMax),
-  "nextPaymentDate": zod.coerce.date(),
-  "completedPayments": zod.int().min(createMizanJamiyyaGroupBodyCompletedPaymentsMin).max(createMizanJamiyyaGroupBodyCompletedPaymentsMax),
-  "totalPayments": zod.int().min(createMizanJamiyyaGroupBodyTotalPaymentsMin).max(createMizanJamiyyaGroupBodyTotalPaymentsMax)
-})
-
-export const createMizanJamiyyaGroupResponseTurnNumberMin = 1;
-
-export const createMizanJamiyyaGroupResponseCompletedPaymentsMin = 0;
-
-export const createMizanJamiyyaGroupResponseTotalPaymentsMin = 1;
-
-
-
-export const CreateMizanJamiyyaGroupResponse = zod.object({
-  "id": zod.uuid(),
-  "title": zod.string(),
-  "monthlyContribution": zod.number(),
-  "startsOn": zod.coerce.date(),
-  "ownerName": zod.string(),
-  "memberCount": zod.int(),
-  "turnNumber": zod.int().min(createMizanJamiyyaGroupResponseTurnNumberMin),
-  "stage": zod.enum(['ongoing', 'completed', 'paused']),
-  "payoutAmount": zod.number(),
-  "nextPaymentDate": zod.coerce.date(),
-  "completedPayments": zod.int().min(createMizanJamiyyaGroupResponseCompletedPaymentsMin),
-  "totalPayments": zod.int().min(createMizanJamiyyaGroupResponseTotalPaymentsMin),
-  "canManage": zod.boolean()
-})
-
-
-/**
- * @summary Get jamiyya members and one payment cycle
- */
-export const GetMizanJamiyyaDetailParams = zod.object({
-  "groupId": zod.uuid(),
-  "cycleMonth": zod.date()
-})
-
-export const getMizanJamiyyaDetailResponseGroupTurnNumberMin = 1;
-
-export const getMizanJamiyyaDetailResponseGroupCompletedPaymentsMin = 0;
-
-export const getMizanJamiyyaDetailResponseGroupTotalPaymentsMin = 1;
-
-
-
-export const GetMizanJamiyyaDetailResponse = zod.object({
-  "group": zod.object({
-  "id": zod.uuid(),
-  "title": zod.string(),
-  "monthlyContribution": zod.number(),
-  "startsOn": zod.coerce.date(),
-  "ownerName": zod.string(),
-  "memberCount": zod.int(),
-  "turnNumber": zod.int().min(getMizanJamiyyaDetailResponseGroupTurnNumberMin),
-  "stage": zod.enum(['ongoing', 'completed', 'paused']),
-  "payoutAmount": zod.number(),
-  "nextPaymentDate": zod.coerce.date(),
-  "completedPayments": zod.int().min(getMizanJamiyyaDetailResponseGroupCompletedPaymentsMin),
-  "totalPayments": zod.int().min(getMizanJamiyyaDetailResponseGroupTotalPaymentsMin),
-  "canManage": zod.boolean()
-}),
-  "members": zod.array(zod.object({
-  "id": zod.uuid(),
-  "displayName": zod.string(),
-  "isOwner": zod.boolean(),
-  "role": zod.enum(['organizer', 'member']),
-  "payoutMonth": zod.coerce.date().nullable(),
-  "joinedOn": zod.coerce.date(),
-  "payoutAmount": zod.number()
-})),
-  "payments": zod.array(zod.object({
-  "memberId": zod.uuid(),
-  "memberName": zod.string(),
-  "cycleMonth": zod.coerce.date(),
-  "amount": zod.number(),
-  "status": zod.enum(['paid', 'unpaid', 'not_due']),
-  "paidAt": zod.coerce.date().nullable()
-})),
-  "cycleMonth": zod.coerce.date(),
-  "collectedAmount": zod.number(),
-  "remainingAmount": zod.number()
-})
-
-
-/**
- * @summary Add an unlinked member by name
- */
-export const CreateMizanJamiyyaMemberParams = zod.object({
-  "groupId": zod.uuid()
-})
-
-export const createMizanJamiyyaMemberBodyDisplayNameMin = 1;
-export const createMizanJamiyyaMemberBodyDisplayNameMax = 80;
-
-
-
-export const CreateMizanJamiyyaMemberBody = zod.object({
-  "displayName": zod.string().min(createMizanJamiyyaMemberBodyDisplayNameMin).max(createMizanJamiyyaMemberBodyDisplayNameMax),
-  "payoutMonth": zod.coerce.date()
-})
-
-export const CreateMizanJamiyyaMemberResponse = zod.object({
-  "id": zod.uuid(),
-  "displayName": zod.string(),
-  "isOwner": zod.boolean(),
-  "role": zod.enum(['organizer', 'member']),
-  "payoutMonth": zod.coerce.date().nullable(),
-  "joinedOn": zod.coerce.date(),
-  "payoutAmount": zod.number()
-})
-
-
-/**
- * @summary Change a member role or payout month
- */
-export const UpdateMizanJamiyyaMemberParams = zod.object({
-  "groupId": zod.uuid(),
-  "memberId": zod.uuid()
-})
-
-export const updateMizanJamiyyaMemberBodyDisplayNameMin = 1;
-export const updateMizanJamiyyaMemberBodyDisplayNameMax = 80;
-
-
-
-export const UpdateMizanJamiyyaMemberBody = zod.object({
-  "displayName": zod.string().min(updateMizanJamiyyaMemberBodyDisplayNameMin).max(updateMizanJamiyyaMemberBodyDisplayNameMax).optional(),
-  "role": zod.enum(['organizer', 'member']).optional(),
-  "payoutMonth": zod.coerce.date().optional()
-})
-
-export const UpdateMizanJamiyyaMemberResponse = zod.object({
-  "id": zod.uuid(),
-  "displayName": zod.string(),
-  "isOwner": zod.boolean(),
-  "role": zod.enum(['organizer', 'member']),
-  "payoutMonth": zod.coerce.date().nullable(),
-  "joinedOn": zod.coerce.date(),
-  "payoutAmount": zod.number()
-})
-
-
-/**
- * @summary Set a member payment status for a month
- */
-export const SetMizanJamiyyaPaymentParams = zod.object({
-  "groupId": zod.uuid(),
-  "memberId": zod.uuid()
-})
-
-export const SetMizanJamiyyaPaymentBody = zod.object({
-  "cycleMonth": zod.coerce.date(),
-  "paid": zod.boolean()
-})
-
-export const SetMizanJamiyyaPaymentResponse = zod.object({
-  "memberId": zod.uuid(),
-  "memberName": zod.string(),
-  "cycleMonth": zod.coerce.date(),
-  "amount": zod.number(),
-  "status": zod.enum(['paid', 'unpaid', 'not_due']),
-  "paidAt": zod.coerce.date().nullable()
+  "totalPayments": zod.int(),
+  "memberNames": zod.array(zod.string().min(saveMizanJamiyyaResponseMemberNamesItemMin).max(saveMizanJamiyyaResponseMemberNamesItemMax))
 })
 
 

@@ -12,7 +12,13 @@ export interface MizanJamiyyaRecord {
   turnNumber: number;
   payoutAmount: number;
   contributionAmount: number;
+  startsOn: Date;
   nextPaymentDate: Date;
   completedPayments: number;
   totalPayments: number;
+  /**
+     * @items.minLength 1
+     * @items.maxLength 80
+     */
+  memberNames: string[];
 }

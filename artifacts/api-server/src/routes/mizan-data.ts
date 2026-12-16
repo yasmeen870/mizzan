@@ -46,6 +46,9 @@ function numberValue(value: unknown): number {
 }
 
 function dateValue(value: unknown): string {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return value.toISOString().slice(0, 10);
+  }
   return typeof value === "string" ? value.slice(0, 10) : "";
 }
 
@@ -107,15 +110,20 @@ function expenseRecord(row: DbRow, paidExpenseIds: Set<string>) {
 }
 
 function jamiyyaRecord(row: DbRow) {
+  const nextPaymentDate = dateValue(row.next_payment_date);
   return {
     title: String(row.title),
     phaseLabel: String(row.phase_label),
     turnNumber: numberValue(row.turn_number),
     payoutAmount: numberValue(row.payout_amount),
     contributionAmount: numberValue(row.contribution_amount),
-    nextPaymentDate: dateValue(row.next_payment_date),
+    startsOn: dateValue(row.starts_on) || `${nextPaymentDate.slice(0, 7)}-01`,
+    nextPaymentDate,
     completedPayments: numberValue(row.completed_payments),
     totalPayments: numberValue(row.total_payments),
+    memberNames: Array.isArray(row.member_names)
+      ? row.member_names.filter((name): name is string => typeof name === "string")
+      : [],
   };
 }
 
@@ -137,6 +145,9 @@ function errorMessage(error: unknown, fallback: string): string {
   if (error.status === 401) return "انتهت جلسة الدخول. سجّلي الدخول من جديد.";
   if (error.status === 403) return "ليس لديك صلاحية لتنفيذ هذا الإجراء.";
   if (error.status === 409 || error.code === "23505") return "هذا السجل موجود مسبقاً.";
+  if (error.code === "PGRST204" || error.code === "42703") {
+    return "يحتاج جدول mizan_jamiyyah إلى التحديث لإضافة شهر البداية وأسماء الأعضاء.";
+  }
   return fallback;
 }
 
@@ -597,24 +608,34 @@ router.put("/mizan/jamiyya", async (req, res): Promise<void> => {
   const auth = await requestAuth(req, res);
   if (!auth) return;
   const parsed = SaveMizanJamiyyaBody.safeParse(req.body);
-  if (!parsed.success || parsed.data.completedPayments > parsed.data.totalPayments || parsed.data.turnNumber > parsed.data.totalPayments) {
+  const startsOn = parsed.success && parsed.data.startsOn ? dateValue(parsed.data.startsOn) : "";
+  const nextPaymentDate = parsed.success ? dateValue(parsed.data.nextPaymentDate) : "";
+  if (
+    !parsed.success ||
+    parsed.data.completedPayments > parsed.data.totalPayments ||
+    parsed.data.turnNumber > parsed.data.totalPayments ||
+    Boolean(startsOn && nextPaymentDate && startsOn > nextPaymentDate)
+  ) {
     res.status(400).json({ error: "تحققي من أرقام ملخص الجمعية." });
     return;
   }
   try {
+    const body: DbRow = {
+      user_id: auth.userId,
+      title: parsed.data.title.trim(),
+      phase_label: parsed.data.phaseLabel.trim(),
+      turn_number: parsed.data.turnNumber,
+      payout_amount: parsed.data.payoutAmount,
+      contribution_amount: parsed.data.contributionAmount,
+      next_payment_date: dateValue(parsed.data.nextPaymentDate),
+      completed_payments: parsed.data.completedPayments,
+      total_payments: parsed.data.totalPayments,
+    };
+    if (startsOn) body.starts_on = startsOn;
+    if (parsed.data.memberNames) body.member_names = parsed.data.memberNames.map((name) => name.trim());
     const result = await mizanSupabaseRest<DbRow[]>(auth, "mizan_jamiyyah?on_conflict=user_id&select=*", {
       method: "POST",
-      body: {
-        user_id: auth.userId,
-        title: parsed.data.title.trim(),
-        phase_label: parsed.data.phaseLabel.trim(),
-        turn_number: parsed.data.turnNumber,
-        payout_amount: parsed.data.payoutAmount,
-        contribution_amount: parsed.data.contributionAmount,
-        next_payment_date: dateValue(parsed.data.nextPaymentDate),
-        completed_payments: parsed.data.completedPayments,
-        total_payments: parsed.data.totalPayments,
-      },
+      body,
       prefer: "resolution=merge-duplicates,return=representation",
     });
     const row = records(result)[0];

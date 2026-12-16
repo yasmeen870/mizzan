@@ -19,13 +19,20 @@ export interface MizanJamiyyaInput {
   phaseLabel: string;
   /** @minimum 1 */
   turnNumber: number;
-  /** @exclusiveMinimum 0 */
+  /** @minimum 0 */
   payoutAmount: number;
-  /** @exclusiveMinimum 0 */
+  /** @minimum 0 */
   contributionAmount: number;
+  startsOn?: Date;
   nextPaymentDate: Date;
   /** @minimum 0 */
   completedPayments: number;
   /** @minimum 1 */
   totalPayments: number;
+  /**
+     * @maxItems 100
+     * @items.minLength 1
+     * @items.maxLength 80
+     */
+  memberNames?: string[];
 }

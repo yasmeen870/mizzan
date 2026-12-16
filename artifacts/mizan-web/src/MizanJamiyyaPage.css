@@ -124,6 +124,14 @@
 .mj-form-span-all { grid-column:1/-1; }
 .mj-form label { display:grid;gap:5px;color:#3d5a40c0;font-size:11px;font-weight:700; }
 .mj-form input,.mj-form select { width:100%;height:43px;padding:0 12px;border:1px solid #3d5a4026;border-radius:11px;background:#fffdf9;color:var(--olive);font:600 13px 'Tajawal',sans-serif;outline-color:#7a9e7e; }
+.mj-form textarea { width:100%;min-height:132px;padding:11px 12px;border:1px solid #3d5a4026;border-radius:11px;background:#fffdf9;color:var(--olive);font:500 13px/1.8 'Tajawal',sans-serif;outline-color:#7a9e7e;resize:vertical; }
+.mj-textarea-help { color:#3d5a4088;font-size:10px;line-height:1.5; }
+.mj-secondary-action,.mj-outline-action { display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 12px;border:1px solid #3d5a4020;border-radius:10px;background:#fffdf9;color:var(--olive);font:700 11px 'Tajawal',sans-serif;cursor:pointer;white-space:nowrap; }
+.mj-name-list { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none; }
+.mj-name-list li { display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 11px;border:1px solid #3d5a4014;border-radius:12px;background:#fffdf9b0; }
+.mj-name-list li>span { display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:9px;background:#7a9e7e22;color:#587b5d;font-size:10px;font-weight:800; }
+.mj-name-list li>strong { overflow-wrap:anywhere;color:var(--olive);font-size:12px; }
+.mj-date-value { font-size:17px!important;direction:rtl!important;text-align:right!important; }
 .mj-form-hint { margin:0;padding:10px 11px;border-radius:10px;background:#7a9e7e18;color:#3d5a40a0;font-size:10px;line-height:1.6; }
 .mj-dialog-actions { display:flex;gap:8px;margin-top:5px; }
 .mj-dialog-actions button { flex:1;min-height:42px;border:0;border-radius:11px;background:#7a9e7e27;color:var(--olive);font:700 12px 'Tajawal',sans-serif;cursor:pointer; }
@@ -165,6 +173,7 @@
  .mj-row-actions button { min-height:30px;padding:0 10px; }
   .mj-form-grid { grid-template-columns:1fr; }
   .mj-form-grid .mj-form-span-all { grid-column:auto; }
+  .mj-name-list { grid-template-columns:1fr; }
  .mj-member-identity strong { font-size:12px; }
  .mj-footer { flex-wrap:wrap;font-size:9px; }
  .mj-list-skeleton { grid-template-columns:1fr; }
